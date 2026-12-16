@@ -1,4 +1,5 @@
 import { terrainQueryWarnings } from "../shared/terrain";
+import pkg from "../../package.json" with { type: "json" };
 import type { Express } from "express";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -154,7 +155,7 @@ function buildServer(workspace: Workspace, renders: RenderBroker, exports: Expor
   /** Runs an edit tool's body for real, or as a dry run (14.2): the same result, marked, with nothing changed. */
   const edit = <T extends object>(dryRun: boolean | undefined, run: () => T) =>
     dryRun ? { dryRun: "nothing was changed: this is what the call would do", ...store().dryRun(run) } : run();
-  const server = new McpServer({ name: "orlablocks", version: "0.0.50" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "orlablocks", version: pkg.version }, { instructions: INSTRUCTIONS });
   // Every tool reads or edits the open scene, and fails with a clear message while nothing is open.
   // The agent's scene (14.5): its own while the human is in another one, else the human's open document.
   const store = () => workspace.requireAgentScene();

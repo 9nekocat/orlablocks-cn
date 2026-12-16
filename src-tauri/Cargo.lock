@@ -2513,7 +2513,7 @@ dependencies = [
 
 [[package]]
 name = "orlablocks"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "dirs 5.0.1",
  "log",
@@ -2524,6 +2524,8 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-log",
+ "tempfile",
+ "toml_edit 0.20.2",
  "zip",
 ]
 

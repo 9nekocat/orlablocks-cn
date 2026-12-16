@@ -1,3 +1,5 @@
+import { PluginMenu } from "../plugins/PluginMenu";
+import { tr } from "../plugins/runtime";
 import { Bot, Copy, FolderPlus, Pencil, Plus, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { DEFAULT_SCENE_NAME, type AgentInfo, type ClientMessage, type OpenScene, type ProjectSummary } from "../shared/scene.types";
@@ -94,9 +96,10 @@ export function ProjectPicker({ projects, open, error, onClose, send, agent = nu
       <Hero animated={!onClose} />
       <div className={creating ? "modal" : "modal project-picker"}>
         <div className="modal-header">
-          <h2>{creating ? <><FolderPlus size={18} /> Create a project</> : "Projects"}</h2>
+          <h2>{creating ? <><FolderPlus size={18} /> {tr("Create a project")}</> : tr("Projects")}</h2>
+          <PluginMenu surface="editor" port={Number(location.port) || null} />
           {onClose && (
-            <button type="button" className="icon" title="Close (Esc)" onClick={onClose}>
+            <button type="button" className="icon" title={tr("Close (Esc)")} onClick={onClose}>
               <X size={16} />
             </button>
           )}
@@ -124,13 +127,13 @@ export function ProjectPicker({ projects, open, error, onClose, send, agent = nu
                     <>
                       <span className="label">{p.name}</span>
                       {p.error && <TriangleAlert size={13} className="warn" />}
-                      {open?.project.id === p.id && <i className="open-dot" title="Open" />}
+                      {open?.project.id === p.id && <i className="open-dot" title={tr("Open")} />}
                     </>
                   )}
                 </div>
               ))}
               <button type="button" className="add" onClick={() => setCreating(true)}>
-                <Plus size={14} /> New project
+                <Plus size={14} /> {tr("New project")}
               </button>
             </div>
 
@@ -143,7 +146,7 @@ export function ProjectPicker({ projects, open, error, onClose, send, agent = nu
                     <textarea
                       className="description"
                       value={description}
-                      placeholder="Description (the agent reads it)"
+                      placeholder={tr("Description (the agent reads it)")}
                       rows={3}
                       maxLength={2000}
                       onChange={(e) => setDescription(e.target.value)}
@@ -153,13 +156,13 @@ export function ProjectPicker({ projects, open, error, onClose, send, agent = nu
                         }
                       }}
                     />
-                    <div className="picker-subhead">Scenes</div>
+                    <div className="picker-subhead">{tr("Scenes")}</div>
                     <div className="picker-list">
                       {project.scenes.map((s) => (
                         <div
                           key={s.id}
                           className={`picker-row scene${s.error ? " broken" : ""}${isOpen(project.id, s.id) ? " current" : ""}`}
-                          title={s.error ?? (isOpen(project.id, s.id) ? "Open now" : "Open")}
+                          title={s.error ?? (isOpen(project.id, s.id) ? tr("Open now") : tr("Open"))}
                           onClick={() => {
                             if (s.error || renaming) return;
                             if (isOpen(project.id, s.id)) onClose?.();
@@ -172,7 +175,7 @@ export function ProjectPicker({ projects, open, error, onClose, send, agent = nu
                             <>
                               <span className="label">{s.name}</span>
                               {agent?.project === project.id && agent.scene === s.id && (
-                                <span className="agent-badge" title="The agent works in this scene (Work with agent)">
+                                <span className="agent-badge" title={tr("The agent works in this scene (Work with agent)")}>
                                   <Bot size={12} />
                                 </span>
                               )}
@@ -183,7 +186,7 @@ export function ProjectPicker({ projects, open, error, onClose, send, agent = nu
                                   <button
                                     type="button"
                                     className="icon"
-                                    title="Rename"
+                                    title={tr("Rename")}
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setRenaming({ kind: "scene", id: s.id, value: s.name });
@@ -194,7 +197,7 @@ export function ProjectPicker({ projects, open, error, onClose, send, agent = nu
                                   <button
                                     type="button"
                                     className="icon"
-                                    title="Duplicate (opens the copy)"
+                                    title={tr("Duplicate (opens the copy)")}
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       send({ type: "duplicate_scene", project: project.id, scene: s.id });
@@ -214,7 +217,7 @@ export function ProjectPicker({ projects, open, error, onClose, send, agent = nu
                             className="rename"
                             autoFocus
                             value={newScene}
-                            placeholder="Scene name"
+                            placeholder={tr("Scene name")}
                             maxLength={80}
                             onChange={(e) => setNewScene(e.target.value)}
                             onKeyDown={(e) => {
@@ -229,7 +232,7 @@ export function ProjectPicker({ projects, open, error, onClose, send, agent = nu
                         </div>
                       ) : (
                         <button type="button" className="add" onClick={() => setNewScene("")}>
-                          <Plus size={14} /> New scene
+                          <Plus size={14} /> {tr("New scene")}
                         </button>
                       )}
                     </div>
@@ -261,7 +264,7 @@ export function Welcome() {
   return (
     <div className="modal-backdrop welcome">
       <Hero animated />
-      <p className="muted">Connecting to the server…</p>
+      <p className="muted">{tr("Connecting to the server…")}</p>
     </div>
   );
 }
@@ -276,7 +279,7 @@ function CreateProjectForm({
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [sceneName, setSceneName] = useState(DEFAULT_SCENE_NAME);
+  const [sceneName, setSceneName] = useState(tr(DEFAULT_SCENE_NAME));
   const ready = name.trim() !== "" && sceneName.trim() !== "";
 
   return (
@@ -287,33 +290,33 @@ function CreateProjectForm({
         if (ready) onCreate({ name: name.trim(), description: description.trim(), sceneName: sceneName.trim() });
       }}
     >
-      <p className="muted">A project holds the scenes (levels) of one game. Everything is saved as you work.</p>
+      <p className="muted">{tr("A project holds the scenes (levels) of one game. Everything is saved as you work.")}</p>
       <label>
-        Name
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Castle" maxLength={80} />
+        {tr("Name")}
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Castle")} maxLength={80} />
       </label>
       <label>
-        Description <span className="muted">(optional, the agent reads it)</span>
+        {tr("Description")} <span className="muted">{tr("(optional, the agent reads it)")}</span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="What the game is, what this project explores"
+          placeholder={tr("What the game is, what this project explores")}
           rows={3}
           maxLength={2000}
         />
       </label>
       <label>
-        First scene
+        {tr("First scene")}
         <input value={sceneName} onChange={(e) => setSceneName(e.target.value)} maxLength={80} />
       </label>
       <div className="actions">
         {onCancel && (
           <button type="button" onClick={onCancel}>
-            Back
+            {tr("Back")}
           </button>
         )}
         <button type="submit" className="primary" disabled={!ready}>
-          Create
+          {tr("Create")}
         </button>
       </div>
     </form>

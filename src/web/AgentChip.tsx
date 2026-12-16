@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { Bot, X } from "lucide-react";
 import type { AgentInfo } from "../shared/scene.types";
 
@@ -29,7 +30,7 @@ export function AgentChip({
       <button
         type="button"
         className="library-toggle"
-        title="Work with agent: this scene becomes the agent's, and it keeps working here while you open other scenes of the project (a design race)"
+        title={tr("Work with agent: this scene becomes the agent's, and it keeps working here while you open other scenes of the project (a design race)")}
         onClick={onInvite}
       >
         <Bot size={14} />
@@ -42,12 +43,12 @@ export function AgentChip({
         type="button"
         className="agent-where"
         disabled={here}
-        title={here ? "The agent works in this scene with you" : `The agent works in "${agent.name}": open it, to watch or join`}
+        title={here ? tr("The agent works in this scene with you") : tr("Agent is working in {0}. Open to join.", agent.name)}
         onClick={onJoin}
       >
-        <Bot size={14} /> {here ? "agent here" : `agent: ${agent.name}`}
+        <Bot size={14} /> {here ? tr("agent here") : tr("agent: {0}", agent.name)}
       </button>
-      <button type="button" className="agent-stop" title="Stop working with the agent: it follows your open scene again" onClick={onStop}>
+      <button type="button" className="agent-stop" title={tr("Stop working with the agent: it follows your open scene again")} onClick={onStop}>
         <X size={13} />
       </button>
     </span>

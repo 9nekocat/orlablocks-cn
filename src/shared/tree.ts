@@ -163,7 +163,7 @@ export const hiddenIds = (nodes: SceneNode[]) => flaggedIds(nodes, "hidden");
  * out what there's none of ("empty" when there's nothing). Only open notes count (a done one is handled). A ramp counts as a ramp; rooms, volumes and holes are the closed
  * shapes of each kind. The editor's info-label and the agent's outline both use it.
  */
-export function countsText(nodes: SceneNode[]): string {
+export function countsText(nodes: SceneNode[], format?: (key: string, count: number) => string): string {
   const counts: [string, number][] = [
     ["room", 0],
     ["volume", 0],
@@ -190,6 +190,12 @@ export function countsText(nodes: SceneNode[]): string {
   }
   const parts = counts
     .filter(([, c]) => c > 0)
-    .map(([k, c]) => `${c} ${k}${c === 1 ? "" : "s"}${k === "array" ? ` (${items} item${items === 1 ? "" : "s"})` : ""}`);
-  return parts.length > 0 ? parts.join(" · ") : "empty";
+    .map(([k, c]) => {
+      const label = (key: string, n: number) => {
+        const noun = key + (n === 1 ? "" : "s");
+        return format ? format("{0} " + noun, n) : n + " " + noun;
+      };
+      return label(k, c) + (k === "array" ? " (" + label("item", items) + ")" : "");
+    });
+  return parts.length > 0 ? parts.join(" · ") : format ? format("empty", 0) : "empty";
 }

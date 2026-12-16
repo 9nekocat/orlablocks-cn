@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { Component, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { advance, createRoot } from "@react-three/fiber";
 import * as THREE from "three";
@@ -70,7 +71,7 @@ export function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
-    reader.onerror = () => reject(reader.error ?? new Error("The image couldn't be read"));
+    reader.onerror = () => reject(reader.error ?? new Error(tr("The image couldn't be read")));
     reader.readAsDataURL(blob);
   });
 }
@@ -99,7 +100,7 @@ let queue: Promise<unknown> = Promise.resolve();
 
 /** Renders a capture and resolves with its PNG. Captures run one after another. */
 export function captureScene(request: CaptureRequest): Promise<Blob> {
-  const run = queue.then(() => withTimeout(capture(request), CAPTURE_TIMEOUT_MS, "The capture took too long"));
+  const run = queue.then(() => withTimeout(capture(request), CAPTURE_TIMEOUT_MS, tr("The capture took too long")));
   queue = run.catch(() => {});
   return run;
 }
@@ -137,7 +138,7 @@ async function capture({ view, width, height, pixelRatio, background, clip, cont
     // One frame by hand: the lighting follows its camera (useFrame), then it's drawn with the capture's camera.
     advance(performance.now(), true, store.getState());
     return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((png) => (png ? resolve(png) : reject(new Error("The capture came back empty"))), "image/png"),
+      canvas.toBlob((png) => (png ? resolve(png) : reject(new Error(tr("The capture came back empty")))), "image/png"),
     );
   } finally {
     root.unmount();

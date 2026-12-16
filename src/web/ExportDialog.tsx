@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { Box, FolderOpen, Upload, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ClientMessage, ExportStatus, ExportSummary } from "../shared/scene.types";
@@ -50,9 +51,9 @@ export function ExportDialog({
       <div className="modal export-dialog">
         <div className="modal-header">
           <h2>
-            <Upload size={18} /> Export
+            <Upload size={18} /> {tr("Export")}
           </h2>
-          <button type="button" className="icon" title="Close (Esc)" onClick={onClose}>
+          <button type="button" className="icon" title={tr("Close (Esc)")} onClick={onClose}>
             <X size={16} />
           </button>
         </div>
@@ -61,7 +62,7 @@ export function ExportDialog({
             Unity
           </button>
           <button type="button" role="tab" aria-selected={kind === "file"} className={kind === "file" ? "on" : ""} onClick={() => choose("file")}>
-            3D file (.glb)
+            {tr("3D file (.glb)")}
           </button>
         </div>
         {kind === "unity" ? <UnityExport status={status} error={error} send={send} /> : <FileExport scene={status.scene} />}
@@ -74,31 +75,30 @@ function UnityExport({ status, error, send }: { status: ExportStatus; error: str
   return (
     <div className="modal-form">
       <p className="muted">
-        Every shape as drawn, holes cut, each entity once. Each scene gets a folder of its own in the export folder. In Unity, an Orlablocks
-        Level pointed at the scene's folder syncs it. Choose a folder next to the Unity project's Assets, not inside it.
+        {tr("Every shape as drawn, holes cut, each entity once. Each scene gets a folder of its own in the export folder. In Unity, an Orlablocks Level pointed at the scene's folder syncs it. Choose a folder next to the Unity project's Assets, not inside it.")}
       </p>
       <div className="export-folder">
         <span className={status.dir ? "path" : "path none"} title={status.dir || undefined}>
-          {status.dir || "No folder chosen"}
+          {status.dir || tr("No folder chosen")}
         </span>
         <button type="button" disabled={status.picking} onClick={() => send({ type: "pick_export_folder" })}>
-          <FolderOpen size={14} /> {status.picking ? "Choosing…" : "Choose…"}
+          <FolderOpen size={14} /> {status.picking ? tr("Choosing…") : tr("Choose…")}
         </button>
       </div>
       {status.sceneDir && (
         <p className="muted export-path" title={status.sceneDir}>
-          This scene goes to {status.sceneDir}
+          {tr("This scene goes to")} {status.sceneDir}
         </p>
       )}
       <label className="check">
         <input type="checkbox" checked={status.auto} disabled={!status.dir} onChange={(e) => send({ type: "set_export_auto", auto: e.target.checked })} />
-        Export this scene on every step
+        {tr("Export this scene on every step")}
       </label>
       {error && <p className="error">{error}</p>}
       <p className="muted export-last">{lastText(status)}</p>
       <div className="actions">
         <button type="button" className="primary" disabled={!status.dir || status.running} onClick={() => send({ type: "export_scene" })}>
-          {status.running ? "Exporting…" : "Export now"}
+          {status.running ? tr("Exporting…") : tr("Export now")}
         </button>
       </div>
     </div>
@@ -116,8 +116,8 @@ function FileExport({ scene }: { scene: string }) {
     const picker = (window as unknown as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
     try {
       // The dialog first, while the click still counts as the human's (the browser requires it).
-      const handle = picker ? await picker({ suggestedName: `${scene}.glb`, types: [{ description: "glTF binary", accept: { "model/gltf-binary": [".glb"] } }] }) : null;
-      setState({ busy: true, text: "Exporting…" });
+      const handle = picker ? await picker({ suggestedName: `${scene}.glb`, types: [{ description: tr("glTF binary"), accept: { "model/gltf-binary": [".glb"] } }] }) : null;
+      setState({ busy: true, text: tr("Exporting…") });
       const res = await fetch("/api/export.glb", { cache: "no-store" });
       if (!res.ok) throw new Error(await res.text());
       const blob = await res.blob();
@@ -132,23 +132,22 @@ function FileExport({ scene }: { scene: string }) {
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       }
-      setState({ busy: false, text: `Saved ${scene}.glb (${size(blob.size)}).` });
+      setState({ busy: false, text: tr("Saved {0}.glb ({1}).", scene, size(blob.size)) });
     } catch (err) {
       // Cancelling the save dialog isn't an error.
       if ((err as Error).name === "AbortError") return setState({ busy: false, text: "" });
-      setState({ busy: false, text: `The export failed: ${(err as Error).message}`, error: true });
+      setState({ busy: false, text: tr("The export failed: {0}", (err as Error).message), error: true });
     }
   };
   return (
     <div className="modal-form">
       <p className="muted">
-        The scene as one glTF binary, which Blender, Godot and most 3D tools open: every shape as drawn (holes cut), in its groups, each
-        entity's meshes shared by its instances, in the palette's colors. Holes, lines and hidden things are left out.
+        {tr("The scene as one glTF binary, which Blender, Godot and most 3D tools open: every shape as drawn (holes cut), in its groups, each entity's meshes shared by its instances, in the palette's colors. Holes, lines and hidden things are left out.")}
       </p>
       {state.text && <p className={state.error ? "error" : "muted export-last"}>{state.text}</p>}
       <div className="actions">
         <button type="button" className="primary" disabled={state.busy} onClick={() => void save()}>
-          <Box size={14} /> {state.busy ? "Exporting…" : "Save .glb…"}
+          <Box size={14} /> {state.busy ? tr("Exporting…") : tr("Save .glb…")}
         </button>
       </div>
     </div>
@@ -161,16 +160,16 @@ function summaryText(s: ExportSummary): string {
   const shapes = Object.entries(s.nodes)
     .filter(([type]) => type !== "group")
     .reduce((n, [, c]) => n + c, 0);
-  const parts = [`${shapes} node${shapes === 1 ? "" : "s"}`, ...(s.items ? [`${s.items} items`] : []), `${s.entities} entit${s.entities === 1 ? "y" : "ies"}`, size(s.bytes), `${s.ms} ms`];
+  const parts = [tr(shapes === 1 ? "{0} node" : "{0} nodes", shapes), ...(s.items ? [tr("{0} items", s.items)] : []), tr(s.entities === 1 ? "{0} entity" : "{0} entities", s.entities), size(s.bytes), `${s.ms} ms`];
   return parts.join(" · ");
 }
 
 function lastText(status: ExportStatus): string {
-  if (!status.dir) return "Choose a folder to export to.";
+  if (!status.dir) return tr("Choose a folder to export to.");
   const last = status.last;
-  if (!last) return "Not exported since the server started.";
+  if (!last) return tr("Not exported since the server started.");
   const at = new Date(last.at).toLocaleTimeString();
-  if (last.error) return `Failed at ${at}: ${last.error}`;
+  if (last.error) return tr("Failed at {0}: {1}", at, last.error);
   const s = last.summary!;
-  return `Exported at ${at} (step ${s.exportId}): ${summaryText(s)}${s.warnings.length ? `. ${s.warnings.join(" ")}` : ""}`;
+  return tr("Exported at {0} (step {1}): {2}", at, s.exportId, summaryText(s)) + (s.warnings.length ? `. ${s.warnings.join(" ")}` : "");
 }

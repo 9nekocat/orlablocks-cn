@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { useEffect, useState } from "react";
 import { Bot, ChevronDown, ChevronRight, Copy, Download, GripVertical, Pencil, Trash2, X } from "lucide-react";
 import { zipSync } from "fflate";
@@ -60,9 +61,9 @@ export function ShotsPanel({
     try {
       const png = await (await fetch(shot.url)).blob();
       await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-      onNotice(`Copied ${shot.id}`);
+      onNotice(tr("Copied {0}", shot.id));
     } catch (err) {
-      onNotice(`${shot.id} wasn't copied: the browser refused`);
+      onNotice(tr("{0} wasn't copied: the browser refused", shot.id));
       reportError("editor", err);
     }
   };
@@ -78,7 +79,7 @@ export function ShotsPanel({
       download(url, `${sceneName.replace(/[\\/:*?"<>|]+/g, " ").trim() || "scene"} shots.zip`);
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (err) {
-      onNotice("The shots weren't saved");
+      onNotice(tr("The shots weren't saved"));
       reportError("editor", err);
     } finally {
       setZipping(false);
@@ -94,19 +95,19 @@ export function ShotsPanel({
 
   return (
     <div className={collapsed ? "shots-panel collapsed" : "shots-panel"} ref={ref} style={style}>
-      <div className="shots-header" {...header} title="Drag to move the Shots panel · double-click to put it back">
+      <div className="shots-header" {...header} title={tr("Drag to move the Shots panel · double-click to put it back")}>
         <GripVertical size={13} className="grip" />
-        <span className="shots-title">Shots</span>
+        <span className="shots-title">{tr("Shots")}</span>
         <span className="muted">{shots.length}</span>
         {shots.length > 0 && (
-          <button type="button" className="panel-action" title="Save all: one zip of every shot" disabled={zipping} onClick={saveAll}>
+          <button type="button" className="panel-action" title={tr("Save all: one zip of every shot")} disabled={zipping} onClick={saveAll}>
             <Download size={13} />
           </button>
         )}
-        <button type="button" className="panel-action" title={collapsed ? "Show the shots" : "Collapse"} onClick={toggle}>
+        <button type="button" className="panel-action" title={collapsed ? tr("Show the shots") : tr("Collapse")} onClick={toggle}>
           {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
         </button>
-        <button type="button" className="panel-action" title="Close (the view bar's shots button opens it again)" onClick={onClose}>
+        <button type="button" className="panel-action" title={tr("Close (the view bar's shots button opens it again)")} onClick={onClose}>
           <X size={13} />
         </button>
       </div>
@@ -114,7 +115,7 @@ export function ShotsPanel({
         <div className="shots-grid">
           {shots.length === 0 && (
             <div className="outliner-empty">
-              None yet: press <b>K</b> or the camera on the view bar to take one.
+              {tr("None yet: press")} <b>K</b> {tr("or the camera on the view bar to take one.")}
             </div>
           )}
           {newestFirst.map((shot) => {
@@ -125,16 +126,16 @@ export function ShotsPanel({
                 <button
                   type="button"
                   className="shot-image"
-                  title={`${shot.caption ? `${shot.caption}\n` : ""}${shot.id} · ${when}${shot.createdBy === "agent" ? " · by the agent" : ""}${changed ? "\nThe level has changed since" : ""}\nClick to go to this view`}
+                  title={`${shot.caption ? `${shot.caption}\n` : ""}${shot.id} · ${when}${shot.createdBy === "agent" ? " · " + tr("by the agent") : ""}${changed ? "\n" + tr("The level has changed since") : ""}\n${tr("Click to go to this view")}`}
                   onClick={() => onGoTo(shot)}
                 >
                   <img src={shot.url} alt={shot.caption ?? shot.id} loading="lazy" draggable={false} />
                   {shot.createdBy === "agent" && (
-                    <span className="shot-badge" title="Taken by the agent">
+                    <span className="shot-badge" title={tr("Taken by the agent")}>
                       <Bot size={11} />
                     </span>
                   )}
-                  {changed && <span className="shot-changed" title="The level has changed since" />}
+                  {changed && <span className="shot-changed" title={tr("The level has changed since")} />}
                 </button>
                 {editing?.id === shot.id ? (
                   <input
@@ -142,7 +143,7 @@ export function ShotsPanel({
                     autoFocus
                     value={editing.value}
                     maxLength={MAX_SHOT_CAPTION}
-                    placeholder="What this shot is about"
+                    placeholder={tr("What this shot is about")}
                     onChange={(e) => setEditing({ id: shot.id, value: e.target.value })}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") commitCaption();
@@ -151,25 +152,25 @@ export function ShotsPanel({
                     onBlur={commitCaption}
                   />
                 ) : (
-                  <div className="shot-caption" title="Double-click to write a caption" onDoubleClick={() => setEditing({ id: shot.id, value: shot.caption ?? "" })}>
+                  <div className="shot-caption" title={tr("Double-click to write a caption")} onDoubleClick={() => setEditing({ id: shot.id, value: shot.caption ?? "" })}>
                     <span className="shot-id">{shot.id}</span>
-                    <span className={shot.caption ? "text" : "text empty"}>{shot.caption ?? "no caption"}</span>
+                    <span className={shot.caption ? "text" : "text empty"}>{shot.caption ?? tr("no caption")}</span>
                   </div>
                 )}
                 <div className="shot-actions">
-                  <button type="button" title="Caption" onClick={() => setEditing({ id: shot.id, value: shot.caption ?? "" })}>
+                  <button type="button" title={tr("Caption")} onClick={() => setEditing({ id: shot.id, value: shot.caption ?? "" })}>
                     <Pencil size={12} />
                   </button>
-                  <button type="button" title="Copy the image" onClick={() => void copy(shot)}>
+                  <button type="button" title={tr("Copy the image")} onClick={() => void copy(shot)}>
                     <Copy size={12} />
                   </button>
-                  <button type="button" title="Save the image" onClick={() => download(shot.url, shotFileName(shot))}>
+                  <button type="button" title={tr("Save the image")} onClick={() => download(shot.url, shotFileName(shot))}>
                     <Download size={12} />
                   </button>
                   <button
                     type="button"
                     className={armed === shot.id ? "danger armed" : "danger"}
-                    title={armed === shot.id ? "Click again to delete it for good" : "Delete (a shot can't be undone)"}
+                    title={armed === shot.id ? tr("Click again to delete it for good") : tr("Delete (a shot can't be undone)")}
                     onClick={() => {
                       if (armed !== shot.id) return setArmed(shot.id);
                       setArmed(null);
@@ -177,7 +178,7 @@ export function ShotsPanel({
                     }}
                   >
                     <Trash2 size={12} />
-                    {armed === shot.id && <span>Delete?</span>}
+                    {armed === shot.id && <span>{tr("Delete?")}</span>}
                   </button>
                 </div>
               </div>

@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { useEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { Trash2 } from "lucide-react";
@@ -155,7 +156,7 @@ export function WalkHud({
 }) {
   const frame = frameRect(size.width, size.height, session.options.frame);
   const guide = session.options.frame !== "none";
-  const preset = session.preset === "first" ? "First person" : "Third person";
+  const preset = session.preset === "first" ? tr("First person") : tr("Third person");
   return (
     <div className="walk-hud" aria-hidden>
       {guide && (
@@ -163,9 +164,9 @@ export function WalkHud({
       )}
       {session.options.crosshair && session.phase === "walking" && <div className="walk-crosshair" />}
       <div className="walk-status">
-        Walking · {preset} · {Math.round(speed * 10) / 10} m/s{session.floating ? " · floating (F lands)" : ""}
-        {shots > 0 && ` · ${shots} shot${shots === 1 ? "" : "s"}`}
-        <span className="muted"> · click for a shot · Esc pauses · Tab frees the mouse</span>
+        {tr("Walking ·")} {preset} · {Math.round(speed * 10) / 10} m/s{session.floating ? tr(" · floating (F lands)") : ""}
+        {shots > 0 && " · " + tr(shots === 1 ? "{0} shot" : "{0} shots", shots)}
+        <span className="muted">{tr(" · click for a shot · Esc pauses · Tab frees the mouse")}</span>
       </div>
       {flash && (
         <div key={flash.key} className="walk-flash">
@@ -183,12 +184,12 @@ export function WalkHud({
 export function WalkReleased({ onContinue, onMenu }: { onContinue: () => void; onMenu: () => void }) {
   return (
     <div className="walk-released">
-      <span>Paused · the mouse is free</span>
+      <span>{tr("Paused · the mouse is free")}</span>
       <button type="button" className="primary" onClick={onContinue}>
-        Continue <kbd>Enter</kbd>
+        {tr("Continue")} <kbd>Enter</kbd>
       </button>
       <button type="button" onClick={onMenu}>
-        Menu <kbd>Tab</kbd>
+        {tr("Menu")} <kbd>Tab</kbd>
       </button>
     </div>
   );
@@ -267,44 +268,44 @@ export function WalkMenu({
 
   return (
     <div className="walk-menu-backdrop" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-      <div className="walk-menu" role="dialog" aria-label="Walk paused">
-        <div className="walk-menu-title">Paused</div>
-        <Section title="Player camera">
+      <div className="walk-menu" role="dialog" aria-label={tr("Walk paused")}>
+        <div className="walk-menu-title">{tr("Paused")}</div>
+        <Section title={tr("Player camera")}>
           <div className="segmented walk-presets">
             {(["first", "third"] as const).map((p) => (
               <button key={p} type="button" className={session.preset === p ? "active" : ""} onClick={() => onSession({ preset: p, override: null })}>
-                {p === "first" ? "First person" : "Third person"}
+                {p === "first" ? tr("First person") : tr("Third person")}
               </button>
             ))}
           </div>
-          {session.override && <div className="walk-note">Using the shot's camera for this walk. Changing the preset goes back to the player camera.</div>}
-          <Slider label="Eye height" value={player.eyeHeight} min={0.5} max={3} step={0.05} unit=" m" onChange={(v) => onPlayer({ ...player, eyeHeight: v })} />
-          <Slider label="Field of view" value={fov} min={30} max={150} step={1} unit="°" onChange={setFov} />
-          <Slider label="Speed" value={player.speed} min={MIN_SPEED} max={MAX_SPEED} step={0.5} unit=" m/s" onChange={(v) => onPlayer({ ...player, speed: v })} />
+          {session.override && <div className="walk-note">{tr("Using the shot's camera for this walk. Changing the preset goes back to the player camera.")}</div>}
+          <Slider label={tr("Eye height")} value={player.eyeHeight} min={0.5} max={3} step={0.05} unit=" m" onChange={(v) => onPlayer({ ...player, eyeHeight: v })} />
+          <Slider label={tr("Field of view")} value={fov} min={30} max={150} step={1} unit="°" onChange={setFov} />
+          <Slider label={tr("Speed")} value={player.speed} min={MIN_SPEED} max={MAX_SPEED} step={0.5} unit=" m/s" onChange={(v) => onPlayer({ ...player, speed: v })} />
           {third && !session.override && (
             <>
-              <Slider label="Distance" value={player.third.distance} min={0} max={10} step={0.1} unit=" m" onChange={(v) => onPlayer({ ...player, third: { ...player.third, distance: v } })} />
-              <Slider label="Height" value={player.third.height} min={-1} max={4} step={0.1} unit=" m" onChange={(v) => onPlayer({ ...player, third: { ...player.third, height: v } })} />
-              <Slider label="Shoulder" value={player.third.shoulder} min={-2} max={2} step={0.1} unit=" m" onChange={(v) => onPlayer({ ...player, third: { ...player.third, shoulder: v } })} />
-              <Toggle label="Show the human" on={player.third.avatar} onChange={(on) => onPlayer({ ...player, third: { ...player.third, avatar: on } })} />
+              <Slider label={tr("Distance")} value={player.third.distance} min={0} max={10} step={0.1} unit=" m" onChange={(v) => onPlayer({ ...player, third: { ...player.third, distance: v } })} />
+              <Slider label={tr("Height")} value={player.third.height} min={-1} max={4} step={0.1} unit=" m" onChange={(v) => onPlayer({ ...player, third: { ...player.third, height: v } })} />
+              <Slider label={tr("Shoulder")} value={player.third.shoulder} min={-2} max={2} step={0.1} unit=" m" onChange={(v) => onPlayer({ ...player, third: { ...player.third, shoulder: v } })} />
+              <Toggle label={tr("Show the human")} on={player.third.avatar} onChange={(on) => onPlayer({ ...player, third: { ...player.third, avatar: on } })} />
             </>
           )}
         </Section>
-        <Section title="This walk">
-          <Toggle label="Floor-follow (E / Q float, F lands)" on={!session.floating} onChange={(on) => onSession({ floating: !on })} />
-          <Toggle label="Crosshair" on={session.options.crosshair} onChange={(on) => setOptions({ crosshair: on })} />
+        <Section title={tr("This walk")}>
+          <Toggle label={tr("Floor-follow (E / Q float, F lands)")} on={!session.floating} onChange={(on) => onSession({ floating: !on })} />
+          <Toggle label={tr("Crosshair")} on={session.options.crosshair} onChange={(on) => setOptions({ crosshair: on })} />
           <label className="walk-field">
-            <span>Frame</span>
+            <span>{tr("Frame guide")}</span>
             <select value={session.options.frame} onChange={(e) => setOptions({ frame: e.target.value as FrameGuide })}>
               {FRAME_GUIDES.map((g) => (
                 <option key={g} value={g}>
-                  {g === "none" ? "none (the whole view)" : g}
+                  {g === "none" ? tr("none (the whole view)") : g}
                 </option>
               ))}
             </select>
           </label>
           <label className="walk-field">
-            <span>Shot size</span>
+            <span>{tr("Shot size")}</span>
             <select value={session.options.shotSize} onChange={(e) => setOptions({ shotSize: Number(e.target.value) })}>
               {SHOT_SIZES.map((s) => (
                 <option key={s} value={s}>
@@ -313,12 +314,12 @@ export function WalkMenu({
               ))}
             </select>
           </label>
-          <Toggle label="Notes in shots" on={session.options.shotNotes} onChange={(on) => setOptions({ shotNotes: on })} />
-          <Toggle label="Lines in shots" on={session.options.shotLines} onChange={(on) => setOptions({ shotLines: on })} />
+          <Toggle label={tr("Notes in shots")} on={session.options.shotNotes} onChange={(on) => setOptions({ shotNotes: on })} />
+          <Toggle label={tr("Lines in shots")} on={session.options.shotLines} onChange={(on) => setOptions({ shotLines: on })} />
         </Section>
-        <Section title={`Shots this walk (${strip.length})`}>
+        <Section title={tr("Shots this walk ({0})", strip.length)}>
           {strip.length === 0 ? (
-            <div className="walk-note">None yet: click while walking to take one.</div>
+            <div className="walk-note">{tr("None yet: click while walking to take one.")}</div>
           ) : (
             <div className="walk-shots">
               {strip.map((s) => (
@@ -326,7 +327,7 @@ export function WalkMenu({
                   <img src={s.url} alt={s.id} draggable={false} />
                   <button
                     type="button"
-                    title="Delete (a shot can't be undone)"
+                    title={tr("Delete (a shot can't be undone)")}
                     onClick={() => {
                       setRemoved(new Set([...removed, s.id]));
                       onRemoveShot(s.id);
@@ -341,10 +342,10 @@ export function WalkMenu({
         </Section>
         <div className="walk-menu-actions">
           <button type="button" className="primary" onClick={onContinue}>
-            Continue <kbd>Enter</kbd>
+            {tr("Continue")} <kbd>Enter</kbd>
           </button>
           <button type="button" onClick={onExit}>
-            Exit <kbd>Esc</kbd>
+            {tr("Exit")} <kbd>Esc</kbd>
           </button>
         </div>
       </div>

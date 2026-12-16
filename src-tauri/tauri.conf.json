@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Orlablocks",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "com.orlablocks.controlpanel",
   "build": {
     "frontendDist": "../dist/control-panel",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "OrlaBlocks Control Panel",
+        "title": "OrlaBlocks CN",
         "width": 620,
         "height": 760,
         "minWidth": 480,

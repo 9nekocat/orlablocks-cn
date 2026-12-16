@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import pkg from '../package.json' with { type: 'json' };
 import { connect } from './check-client.mjs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -8,7 +9,7 @@ const { call, human, opened } = session;
 const protocol = new Client({ name: 'mount-schema', version: '1' });
 try {
   await protocol.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)));
-  assert.equal(protocol.getServerVersion().version, '0.0.50');
+  assert.equal(protocol.getServerVersion().version, pkg.version);
   const tools = (await protocol.listTools()).tools;
   for (const name of ['draw_shapes', 'update_nodes']) {
     const schema = JSON.stringify(tools.find((t) => t.name === name).inputSchema);

@@ -1,4 +1,6 @@
 {
+  "productName": "OrlaBlocks CN",
+  "identifier": "com.orlablocks.cn.controlpanel",
   "bundle": {
     "targets": [
       "nsis"
@@ -9,6 +11,10 @@
       "binaries/node.exe": "node.exe"
     },
     "windows": {
+      "nsis": {
+        "languages": ["SimpChinese", "English"],
+        "displayLanguageSelector": true
+      },
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
       }

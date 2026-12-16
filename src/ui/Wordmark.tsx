@@ -1,7 +1,8 @@
+import { tr } from "../plugins/runtime";
 import type { CSSProperties } from "react";
 
 /** The line under a large wordmark, in the Control Panel and on the editor's welcome. */
-export const TAGLINE = "Block out your levels. Let your agents build with you.";
+export const TAGLINE = tr("Block out your levels. Let your agents build with you.");
 
 /** The six letter blocks, each a pastel with its dark shade and when it rises in. */
 const BLOCKS = [

@@ -431,19 +431,30 @@ export function arrayShortfall(array: ArrayNode): string | null {
 export const arrayItems = (array: ArrayNode): ArrayItem[] => arrayLayout(array).items;
 
 /** A layout in a few words: `path, every 1.2 m`, `loop, 5 evenly`, `circle r 9.4, arc 180°`, `grid 3 × 2 × 2`. */
-export function describeLayout(layout: ArrayLayout): string {
+export function describeLayout(
+  layout: ArrayLayout,
+  format: (key: string, ...values: (string | number)[]) => string =
+    (key, ...values) => key.replace(/\{(\d+)\}/g, (_, i) => String(values[Number(i)])),
+): string {
   if (layout.type === "path") {
-    const how =
-      layout.place === "spacing" ? `every ${layout.spacing} m` : layout.place === "count" ? `${layout.count} evenly` : layout.place === "corners" ? "on its corners" : "mid-edge";
-    if (layout.along) return `along ${layout.along.id}${layout.along.at === "bottom" ? " (bottom)" : ""}, ${how}`;
-    return `${layout.closed ? "loop" : "path"}, ${how}`;
+    const how = layout.place === "spacing" ? format("every {0} m", String(layout.spacing))
+      : layout.place === "count" ? format("{0} evenly", String(layout.count))
+      : layout.place === "corners" ? format("on its corners") : format("mid-edge");
+    if (layout.along) return format("along {0}{1}, {2}", layout.along.id, layout.along.at === "bottom" ? format(" (bottom)") : "", how);
+    return format("{0}, {1}", layout.closed ? format("loop") : format("path"), how);
   }
   if (layout.type === "circle") {
     const d = circleDistribution(layout);
-    return `circle r ${layout.radius}${layout.sweep !== undefined ? `, arc ${layout.sweep}°` : ""}, ${d.count} items, ${round2(d.spacing)} m fitted${layout.place === "spacing" ? ` (max ${layout.spacing} m)` : ""}`;
+    return format("circle r {0}{1}, {2} items, {3} m fitted{4}", layout.radius,
+      layout.sweep !== undefined ? format(", arc {0}°", layout.sweep) : "", d.count, round2(d.spacing),
+      layout.place === "spacing" ? format(" (max {0} m)", String(layout.spacing)) : "");
   }
-  if (layout.type === "scatter") return `scattered in ${layout.area ? "an area" : `a circle r ${layout.radius}`}${layout.minDistance ? `, ${layout.minDistance} m apart` : ""}`;
-  return `grid ${layout.columns} × ${layout.rows}${layout.layers ? ` × ${layout.layers}` : ""}${layout.stagger ? ", staggered" : ""}`;
+  if (layout.type === "scatter") {
+    return format("scattered in {0}{1}", layout.area ? format("an area") : format("a circle r {0}", String(layout.radius)),
+      layout.minDistance ? format(", {0} m apart", layout.minDistance) : "");
+  }
+  return format("grid {0} × {1}{2}{3}", layout.columns, layout.rows,
+    layout.layers ? " × " + layout.layers : "", layout.stagger ? format(", staggered") : "");
 }
 
 /** The ground points a layout covers (its path, its circle's points, its grid's corners): an empty array's bounds. */

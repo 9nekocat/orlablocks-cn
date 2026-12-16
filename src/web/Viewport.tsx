@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { DEFAULT_SNAP, type SnapSettings } from "./snap";
 import { hoverTarget, hoverOwnerLabel } from "./hover";
 import { valueStore, type ValueStore } from "./valueStore";
@@ -604,7 +605,7 @@ export function Viewport({
         : node.type === "array" ? node.entities.map(({ entity }) => [entity, definitionOf(entity)] as const) : []));
       const verifyDefinitions = () => {
         for (const [id, definition] of definitions) {
-          if (definitionOf(id) !== definition) throw new Error("Entity definitions changed during capture. Capture the updated view again.");
+          if (definitionOf(id) !== definition) throw new Error(tr("Entity definitions changed during capture. Capture the updated view again."));
         }
       };
       await manifoldReady();
@@ -810,7 +811,7 @@ export function Viewport({
     const view: CaptureView = { ...wc, vfov: verticalFov(fov, width / height), light: { ...cam.current, focus: { ...cam.current.focus } } };
     const third = sess.preset === "third";
     const extra = third && p.third.avatar ? avatarShapes(avatarEntity, p.eyeHeight, { ...pose.feet, rotation: pose.yaw }) : [];
-    setWalkFlash({ key: performance.now(), label: "shot" });
+    setWalkFlash({ key: performance.now(), label: tr("shot") });
     try {
       const png = await runCapture(view, width, height, width / frame.width, { notes: sess.options.shotNotes, lines: sess.options.shotLines }, extra);
       const eye = eyeOf(pose, p.eyeHeight);
@@ -821,7 +822,7 @@ export function Viewport({
         camera: { kind: "walk", preset: sess.preset, eye, yaw: pose.yaw, pitch: pose.pitch, fov, ...(third ? { boom } : {}) },
       });
     } catch (err) {
-      onNotice("The shot wasn't taken");
+      onNotice(tr("The shot wasn't taken"));
       reportError("view", err);
     }
   };
@@ -1382,9 +1383,9 @@ export function Viewport({
     if (p.owner === "ramp") {
       const points = rampPoints(p.points);
       const ramp = { id: "", type: "ramp" as const, ...nextRamp, points, createdBy: "human" as const };
-      const problem = points.length < MIN_LINE_POINTS ? `a ramp needs at least ${MIN_LINE_POINTS} points` : rampProblem(ramp);
+      const problem = points.length < MIN_LINE_POINTS ? tr("a ramp needs at least {0} points", MIN_LINE_POINTS) : rampProblem(ramp);
       if (problem) {
-        onNotice(`Can't finish: ${problem}`);
+        onNotice(tr("Can't finish: {0}", problem));
         return;
       }
       const { color: _color, ...style } = nextRamp;
@@ -1394,9 +1395,9 @@ export function Viewport({
     }
     if (p.owner === "line") {
       const rounded = roundPoints(p.points as LinePoint[]);
-      const problem = rounded.length < MIN_LINE_POINTS ? `a line needs at least ${MIN_LINE_POINTS} points` : lineProblem(rounded);
+      const problem = rounded.length < MIN_LINE_POINTS ? tr("a line needs at least {0} points", MIN_LINE_POINTS) : lineProblem(rounded);
       if (problem) {
-        onNotice(`Can't finish: ${problem}`);
+        onNotice(tr("Can't finish: {0}", problem));
         return;
       }
       onDrawShape({ type: "line", points: rounded, thickness: nextLine.thickness, dashed: nextLine.dashed, arrow: nextLine.arrow });
@@ -1406,7 +1407,7 @@ export function Viewport({
     const rounded = roundPoints(p.points);
     const problem = outlineProblem(rounded);
     if (problem) {
-      onNotice(`Can't close: ${problem}`);
+      onNotice(tr("Can't close: {0}", problem));
       return;
     }
     onDrawShape({ type: "freeform", kind: nextKind, ...fieldsFor(nextKind, nextFields), ...(p.y ? { y: round2(p.y) } : {}), points: rounded });
@@ -1478,7 +1479,7 @@ export function Viewport({
     const rounded = original.type === "ramp" ? rampPoints(points) : roundPoints(points);
     const problem = original.type === "ramp" ? rampProblem({ ...original, points: rampPoints(points) }) : pointsProblem(points);
     if (problem) {
-      onNotice(`Can't ${verb}: ${problem}`);
+      onNotice(tr("Can't {0}: {1}", verb, problem));
       return false;
     }
     if (sameValue(rounded, editablePoints(original))) return true;
@@ -1869,7 +1870,7 @@ export function Viewport({
       const d = pointDrag;
       setPointDrag(null);
       if (d.active || d.inserted) {
-        if (!commitPoints(d.points, d.active ? "reshape" : "add a point there") && d.inserted) setPointSel([]);
+        if (!commitPoints(d.points, d.active ? tr("reshape") : tr("add a point there")) && d.inserted) setPointSel([]);
       } else if (d.clickSelection) setPointSel(d.clickSelection);
       return;
     }
@@ -1968,7 +1969,7 @@ export function Viewport({
       const part = pointAt(sx, sy, size);
       if (part?.type !== "point") return;
       const smooth = !!(editPoints[part.index].in || editPoints[part.index].out);
-      if (commitPoints(togglePoint(editPoints, part.index, editClosed), smooth ? "make it a corner" : "make it smooth")) setPointSel([part.index]);
+      if (commitPoints(togglePoint(editPoints, part.index, editClosed), smooth ? tr("make it a corner") : tr("make it smooth"))) setPointSel([part.index]);
       return;
     }
     const id = hitAt(sx, sy, size)?.id;
@@ -2020,10 +2021,10 @@ export function Viewport({
       if (k.pointSel.length === 0 || !k.editPoints || k.pointDrag) return;
       const left = removePoints(k.editPoints, k.pointSel, k.editClosed ? MIN_POINTS : MIN_LINE_POINTS);
       if (!left) {
-        k.onNotice(k.editClosed ? `A closed outline needs at least ${MIN_POINTS} points` : `A path needs at least ${MIN_LINE_POINTS} points`);
+        k.onNotice(k.editClosed ? tr("A closed outline needs at least {0} points", MIN_POINTS) : tr("A path needs at least {0} points", MIN_LINE_POINTS));
         return;
       }
-      if (k.commitPoints(left, k.pointSel.length === 1 ? "delete that point" : "delete those points")) setPointSel([]);
+      if (k.commitPoints(left, k.pointSel.length === 1 ? tr("delete that point") : tr("delete those points"))) setPointSel([]);
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
@@ -2296,19 +2297,19 @@ export function Viewport({
       )}
       {!walk && !panning && hoverLabel && (
         <div className="draft-label hover-owner" style={{ left: 12, bottom: 44, top: "auto", maxWidth: "calc(100% - 24px)", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {outsideHover ? "Outliner: " : "Click selects: "}{hoverLabel}
+          {outsideHover ? tr("Outliner: ") : tr("Click selects: ")}{hoverLabel}
         </div>
       )}
       {!walk && noteHover &&
         (() => {
           const note = onView.find((b) => b.id === noteHover.id);
           if (note?.type !== "note") return null;
-          const first = note.text.split("\n")[0] || "(empty note)";
+          const first = note.text.split("\n")[0] || tr("(empty note)");
           return (
             <div className={note.status === "done" ? "draft-label note-hover done" : "draft-label note-hover"} style={{ left: noteHover.sx + 14, top: noteHover.sy + 14 }}>
               {note.label && <b>{note.label} · </b>}
               {first.length > 90 ? `${first.slice(0, 90)}…` : first}
-              {note.status === "done" && " · done"}
+              {note.status === "done" && tr(" · done")}
             </div>
           );
         })()}
@@ -2323,7 +2324,7 @@ export function Viewport({
       <button
         type="button"
         className="compass"
-        title="Compass: north is -z. Click to turn the view north-up"
+        title={tr("Compass: north is -z. Click to turn the view north-up")}
         // Not a press on the view (no marquee, no deselect).
         onPointerDown={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
@@ -2349,7 +2350,7 @@ export function Viewport({
       )}
       {drag?.active && (
         <div className="draft-label" style={{ left: drag.sx + 14, top: drag.sy + 14 }}>
-          {drag.copy ? `${drag.label} · copy` : drag.label}
+          {drag.copy ? `${drag.label} · ${tr("Copy")}` : drag.label}
         </div>
       )}
       {showStats && <StatsReadout store={statsStore} shapes={drawn.length} />}
@@ -2366,8 +2367,8 @@ export function Viewport({
             (pointDrag.mode === "points"
               ? `x ${round2(pointDrag.points[pointDrag.index].x).toFixed(2)} · z ${round2(pointDrag.points[pointDrag.index].z).toFixed(2)}`
               : pointDrag.side === "in"
-                ? "in handle"
-                : "out handle")}
+                ? tr("in handle")
+                : tr("out handle"))}
         </div>
       )}
       {walk && (
@@ -2591,16 +2592,16 @@ const at3 = (p: EditPoint, y: number): Point3 => ({ x: p.x, y: p.y ?? y, z: p.z 
 function PenLabel({ pen, at }: { pen: Pen; at: { sx: number; sy: number } | null }) {
   if (!at) return null;
   const n = pen.points.length;
-  const count = `${n} point${n === 1 ? "" : "s"}`;
+  const count = tr(n === 1 ? "{0} point" : "{0} points", n);
   const text =
     pen.owner === "line" || pen.owner === "ramp"
       ? n >= 1
-        ? `${count} · double-click or Enter to finish`
+        ? `${count} · ${tr("double-click or Enter to finish")}`
         : count
       : pen.closing
-        ? "click to close"
+        ? tr("click to close")
         : n >= 3
-          ? `${n} points · Enter to close`
+          ? `${count} · ${tr("Enter to close")}`
           : count;
   const on = pen.owner === "pen" && pen.y ? ` · y ${round2(pen.y)}` : "";
   return (
@@ -2848,14 +2849,14 @@ type Stats = { ms: number; calls: number; triangles: number; navigation: ReturnT
 
 function GeometryStatus() {
   const busy = useSyncExternalStore(subscribeGeometryWork, hasGeometryWork);
-  return busy ? <div className="geometry-status" role="status">Updating geometry…</div> : null;
+  return busy ? <div className="geometry-status" role="status">{tr("Updating geometry…")}</div> : null;
 }
 
 function StatsReadout({ store, shapes }: { store: ValueStore<Stats | null>; shapes: number }) {
   const stats = useSyncExternalStore(store.subscribe, store.get);
   if (!stats) return null;
-  return <div className="stats-readout" title="Navigation: last 120 active intervals; slow > 16.7 ms (60 Hz reference budget). CPU render excludes other JavaScript and GPU completion. Draws/triangles include shadows; captures excluded.">
-    {stats.navigation ? `${stats.navigation.fps.toFixed(0)} FPS · ${stats.navigation.ms.toFixed(1)} ms interval · ${stats.navigation.slow}/${stats.navigation.samples} slow` : "Navigation idle / warming up"} · CPU render {stats.ms.toFixed(1)} ms · {stats.calls} draws · {stats.triangles >= 10000 ? `${Math.round(stats.triangles / 1000)}k` : stats.triangles} tris · {shapes} shapes
+  return <div className="stats-readout" title={tr("Navigation: last 120 active intervals; slow > 16.7 ms (60 Hz reference budget). CPU render excludes other JavaScript and GPU completion. Draws/triangles include shadows; captures excluded.")}>
+    {stats.navigation ? tr("{0} FPS · {1} ms interval · {2}/{3} slow", stats.navigation.fps.toFixed(0), stats.navigation.ms.toFixed(1), stats.navigation.slow, stats.navigation.samples) : tr("Navigation idle / warming up")} · {tr("CPU render {0} ms · {1} draws · {2} tris · {3} shapes", stats.ms.toFixed(1), stats.calls, stats.triangles >= 10000 ? Math.round(stats.triangles / 1000) + "k" : stats.triangles, shapes)}
   </div>;
 }
 

@@ -1,8 +1,10 @@
+import { PluginMenu, PluginPanels } from "../plugins/PluginMenu";
+import { tr } from "../plugins/runtime";
 import React, { useState, useEffect } from "react";
 import { TAGLINE, Wordmark } from "../ui/Wordmark";
 
 // The system's file manager, for "Show in ..." (plan 11B).
-const FILE_MANAGER = /Windows/.test(navigator.userAgent) ? "Explorer" : "Finder";
+const FILE_MANAGER = /Windows/.test(navigator.userAgent) ? tr("Explorer") : tr("Finder");
 
 // Check if running inside Tauri webview
 const isTauri = typeof window !== "undefined" && Boolean((window as any).__TAURI_INTERNALS__);
@@ -39,7 +41,7 @@ interface ServerStatus {
 
 export function App() {
   const [status, setStatus] = useState<ServerStatus>({
-    status: "ok",
+    status: "stopped",
     port: 5170,
     host: "127.0.0.1",
     dataDir: "~/Documents/Orlablocks",
@@ -74,20 +76,8 @@ export function App() {
       const res = await invokeTauri<any>("get_status");
       if (res) {
         const port = res.port ?? status.port ?? 5170;
-        let isHealthy = res.status === "ok";
-
-        try {
-          const healthRes = await fetch(`http://127.0.0.1:${port}/api/health`);
-          if (healthRes.ok) {
-            const healthData = await healthRes.json();
-            if (healthData.status === "ok") {
-              isHealthy = true;
-            }
-          }
-        } catch {
-          // If health check fails, keep res.status
-        }
-
+        // Tauri reports readiness from its own process. Never promote an unrelated listener.
+        const isHealthy = res.status === "ok";
         const resolvedDataDir = res.dataDir ?? res.data_dir ?? status.dataDir;
         setStatus({
           status: isHealthy ? "ok" : "stopped",
@@ -103,6 +93,7 @@ export function App() {
   };
 
   useEffect(() => {
+    document.title = tr("OrlaBlocks Control Panel");
     fetchStatus();
     const interval = setInterval(fetchStatus, 2500);
     return () => clearInterval(interval);
@@ -125,7 +116,7 @@ export function App() {
       const newDir = await invokeTauri<string | null>("pick_data_dir");
       if (newDir) {
         setStatus((s) => ({ ...s, dataDir: newDir }));
-        showToast("Folder updated & server restarted");
+        showToast(tr("Folder updated & server restarted"));
       }
     } finally {
       setTimeout(fetchStatus, 600);
@@ -134,7 +125,7 @@ export function App() {
 
   const handleOpenFinder = async () => {
     await invokeTauri("open_folder", { path: status.dataDir });
-    showToast(`Opened in ${FILE_MANAGER}`);
+    showToast(tr("Opened in {0}", FILE_MANAGER));
   };
 
   const handleRestart = async () => {
@@ -142,7 +133,7 @@ export function App() {
     setStatus((s) => ({ ...s, status: "stopped" }));
     try {
       await invokeTauri("restart_server");
-      showToast("Server restarted");
+      showToast(tr("Server restarted"));
     } finally {
       setTimeout(() => {
         setIsRestarting(false);
@@ -154,20 +145,20 @@ export function App() {
   const handleInstallClaudeDesktop = async () => {
     try {
       const result = await invokeTauri<{ success: boolean; message: string }>("install_claude_desktop", { port: status.port });
-      showToast(result?.message ? "Installed to Claude Desktop" : "Configuration updated");
-      markButtonDone("claude-desktop-install", "Installed");
+      showToast(result?.message ? tr("Installed to Claude Desktop") : tr("Configuration updated"));
+      markButtonDone("claude-desktop-install", tr("Installed"));
     } catch (err: any) {
-      showToast(`Error: ${err}`);
+      showToast(tr("Error: {0}", String(err)));
     }
   };
 
   const handleInstallSkill = async () => {
     try {
       const result = await invokeTauri<{ success: boolean; message: string }>("install_skill");
-      showToast(result?.message ? "Skill installed to agents" : "Skill installed");
-      markButtonDone("skill-install", "Installed");
+      showToast(result?.message ? tr("Skill installed to agents") : tr("Skill installed"));
+      markButtonDone("skill-install", tr("Installed"));
     } catch (err: any) {
-      showToast(`Install failed: ${err}`);
+      showToast(tr("Install failed: {0}", String(err)));
     }
   };
 
@@ -175,11 +166,11 @@ export function App() {
     try {
       const result = await invokeTauri<string | null>("export_skill_dialog");
       if (result) {
-        showToast("Skill file saved to project");
-        markButtonDone("skill-export", "Saved");
+        showToast(tr("Skill file saved to project"));
+        markButtonDone("skill-export", tr("Saved"));
       }
     } catch (err: any) {
-      showToast(`Export failed: ${err}`);
+      showToast(tr("Export failed: {0}", String(err)));
     }
   };
 
@@ -208,17 +199,18 @@ export function App() {
           <span className="dot" />
           <span>
             {isRestarting
-              ? "Restarting…"
+              ? tr("Restarting…")
               : isServerRunning
-              ? `Running on :${status.port}`
-              : "Server stopped"}
+              ? tr("Running on :{0}", status.port)
+              : tr("Server stopped")}
           </span>
         </span>
+        <PluginMenu surface="control" port={isServerRunning ? status.port : null} />
         <button
           className="btn icon neutral"
           onClick={handleRestart}
-          aria-label="Restart server"
-          title="Restart server"
+          aria-label={tr("Restart server")}
+          title={tr("Restart server")}
           disabled={isRestarting}
         >
           <svg
@@ -253,15 +245,15 @@ export function App() {
             <path d="M12 2 21 7v10l-9 5-9-5V7Z" />
             <path d="M3 7l9 5 9-5M12 12v10" />
           </svg>
-          Open 3D editor
+          {tr("Open 3D editor")}
         </span>
-        <span className="small">Opens in your browser at 127.0.0.1:{status.port}</span>
+        <span className="small">{tr("Opens in your browser at 127.0.0.1:")}{status.port}</span>
       </button>
 
       {/* Data Folder Panel */}
       <section className="panel" aria-labelledby="folderTitle">
         <div className="panel-head">
-          <h2 id="folderTitle">Your levels are saved in</h2>
+          <h2 id="folderTitle">{tr("Your levels are saved in")}</h2>
         </div>
         <div className="folder-path">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
@@ -275,20 +267,20 @@ export function App() {
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-4-4" />
             </svg>
-            Show in {FILE_MANAGER}
+            {tr("Show in {0}", FILE_MANAGER)}
           </button>
           <button className="btn peach" onClick={handlePickDataDir}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
               <path d="M3 6h6l2 2h10v11H3Z" />
               <path d="M12 11v5M9.5 13.5h5" strokeLinecap="round" />
             </svg>
-            Change folder
+            {tr("Change folder")}
           </button>
         </div>
       </section>
 
       {/* Segmented Block Tabs */}
-      <div className="tabs" role="tablist" aria-label="Setup">
+      <div className="tabs" role="tablist" aria-label={tr("Setup")}>
         <button
           className="tab"
           role="tab"
@@ -299,7 +291,7 @@ export function App() {
             <rect x="4" y="8" width="16" height="12" rx="3" />
             <path d="M12 4v4M9 13h.01M15 13h.01" strokeLinecap="round" />
           </svg>
-          <span>Connect agents</span>
+          <span>{tr("Connect agents")}</span>
         </button>
         <button
           className="tab"
@@ -310,13 +302,14 @@ export function App() {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
             <path d="M12 3l2.2 5.5L20 9l-4.4 3.8L17 19l-5-3.2L7 19l1.4-6.2L4 9l5.8-.5Z" />
           </svg>
-          <span>Skill &amp; rules</span>
+          <span>{tr("Skill & rules")}</span>
         </button>
       </div>
 
       {/* TAB 1: Connect Agents */}
       {activeTab === "agents" && (
         <div id="p-agents" role="tabpanel">
+          <PluginPanels surface="control" port={isServerRunning ? status.port : null} />
           {/* Claude Desktop */}
           <section className="panel agent">
             <div className="chip" style={{ "--c": "var(--coral)" } as any}>
@@ -327,7 +320,7 @@ export function App() {
             </div>
             <div className="agent-body">
               <h2>Claude Desktop</h2>
-              <p>One click adds OrlaBlocks to Claude's config. Restart Claude Desktop afterwards.</p>
+              <p>{tr("One click adds OrlaBlocks to Claude's config. Restart Claude Desktop afterwards.")}</p>
             </div>
             <div className="agent-actions">
               <button
@@ -337,18 +330,18 @@ export function App() {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
                 </svg>
-                <span>{doneButtons["claude-desktop-install"] ?? "Install to Claude Desktop"}</span>
+                <span>{doneButtons["claude-desktop-install"] ?? tr("Install to Claude Desktop")}</span>
               </button>
             </div>
             <details>
-              <summary>Set it up by hand</summary>
+              <summary>{tr("Set it up by hand")}</summary>
               <pre>{claudeDesktopConfig}</pre>
               <div className="row" style={{ marginTop: 10 }}>
                 <button
                   className="btn neutral"
-                  onClick={() => copyText(claudeDesktopConfig, "JSON copied", "copy-desktop-json", "Copied")}
+                  onClick={() => copyText(claudeDesktopConfig, tr("JSON copied"), "copy-desktop-json", tr("Copied"))}
                 >
-                  {doneButtons["copy-desktop-json"] ?? "Copy JSON"}
+                  {doneButtons["copy-desktop-json"] ?? tr("Copy JSON")}
                 </button>
               </div>
             </details>
@@ -363,19 +356,19 @@ export function App() {
             </div>
             <div className="agent-body">
               <h2>Claude Code</h2>
-              <p>Run this once in your terminal to register the server.</p>
+              <p>{tr("Run this once in your terminal to register the server.")}</p>
             </div>
             <pre style={{ gridColumn: "1 / -1", margin: 0 }}>{claudeCodeCommand}</pre>
             <div className="agent-actions">
               <button
                 className={`btn lilac ${doneButtons["copy-code-cmd"] ? "done" : ""}`}
-                onClick={() => copyText(claudeCodeCommand, "Command copied", "copy-code-cmd", "Copied")}
+                onClick={() => copyText(claudeCodeCommand, tr("Command copied"), "copy-code-cmd", tr("Copied"))}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
                   <rect x="8" y="8" width="12" height="12" rx="2.5" />
                   <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
                 </svg>
-                <span>{doneButtons["copy-code-cmd"] ?? "Copy command"}</span>
+                <span>{doneButtons["copy-code-cmd"] ?? tr("Copy command")}</span>
               </button>
             </div>
           </section>
@@ -391,22 +384,22 @@ export function App() {
               <h2>
                 Cursor, Windsurf &amp; Antigravity <span className="badge">mcp.json</span>
               </h2>
-              <p>Paste this into your editor's MCP config file.</p>
+              <p>{tr("Paste this into your editor's MCP config file.")}</p>
             </div>
             <div className="agent-actions">
               <button
                 className={`btn sky ${doneButtons["copy-ide-cfg"] ? "done" : ""}`}
-                onClick={() => copyText(ideConfig, "Config copied", "copy-ide-cfg", "Copied")}
+                onClick={() => copyText(ideConfig, tr("Config copied"), "copy-ide-cfg", tr("Copied"))}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
                   <rect x="8" y="8" width="12" height="12" rx="2.5" />
                   <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
                 </svg>
-                <span>{doneButtons["copy-ide-cfg"] ?? "Copy config"}</span>
+                <span>{doneButtons["copy-ide-cfg"] ?? tr("Copy config")}</span>
               </button>
             </div>
             <details>
-              <summary>Show config</summary>
+              <summary>{tr("Show config")}</summary>
               <pre>{ideConfig}</pre>
             </details>
           </section>
@@ -424,21 +417,21 @@ export function App() {
               </svg>
             </div>
             <div className="agent-body">
-              <h2>Level design skill</h2>
-              <p>Teaches your agent how OrlaBlocks names volumes, paths and entities, so its edits match your layout.</p>
+              <h2>{tr("Level design skill")}</h2>
+              <p>{tr("Teaches your agent how OrlaBlocks names volumes, paths and entities, so its edits match your layout.")}</p>
             </div>
             <div className="agent-actions">
               <button
                 className={`btn leaf ${doneButtons["skill-install"] ? "done" : ""}`}
                 onClick={handleInstallSkill}
               >
-                <span>{doneButtons["skill-install"] ?? "Install skill"}</span>
+                <span>{doneButtons["skill-install"] ?? tr("Install skill")}</span>
               </button>
               <button
                 className={`btn neutral ${doneButtons["skill-export"] ? "done" : ""}`}
                 onClick={handleExportSkill}
               >
-                <span>{doneButtons["skill-export"] ?? "Save as file"}</span>
+                <span>{doneButtons["skill-export"] ?? tr("Save as file")}</span>
               </button>
             </div>
           </section>
@@ -450,24 +443,20 @@ export function App() {
               </svg>
             </div>
             <div className="agent-body">
-              <h2>Project rules</h2>
-              <p>Grid size, scale and naming conventions for this project. Agents read these before they place anything.</p>
+              <h2>{tr("Project rules")}</h2>
+              <p>{tr("Grid size, scale and naming conventions for this project. Agents read these before they place anything.")}</p>
             </div>
             <div className="agent-actions">
               <button
                 className="btn peach"
-                onClick={() => copyText("Units: Meters (Y is up, ground is at Y=0)\nCompass: North is -Z, South is +Z, East is +X, West is -X\nShapes: box, cylinder, freeform, hole, ramp, line, note\nEntities: shared definitions in project library with world instances", "Rules copied", "copy-rules", "Copied")}
+                onClick={() => copyText("Units: Meters (Y is up, ground is at Y=0)\nCompass: North is -Z, South is +Z, East is +X, West is -X\nShapes: box, cylinder, freeform, hole, ramp, line, note\nEntities: shared definitions in project library with world instances", tr("Rules copied"), "copy-rules", tr("Copied"))}
               >
-                <span>{doneButtons["copy-rules"] ?? "Copy rules"}</span>
+                <span>{doneButtons["copy-rules"] ?? tr("Copy rules")}</span>
               </button>
             </div>
             <details>
-              <summary>View core conventions</summary>
-              <pre>{`Units: Meters (2 decimals), Y is up, ground at Y = 0
-Compass: North is -Z, South is +Z, East is +X, West is -X
-Shapes: box (centered x/z), cylinder, freeform, ramp, line
-Holes: kind "hole" cuts shapes near it in group hierarchy
-Entities: definitions in library, placed as instances with rotation`}</pre>
+              <summary>{tr("View core conventions")}</summary>
+              <pre>{tr("Units: Meters (2 decimals), Y is up, ground at Y = 0\nCompass: North is -Z, South is +Z, East is +X, West is -X\nShapes: box (centered x/z), cylinder, freeform, ramp, line\nHoles: kind \"hole\" cuts shapes near it in group hierarchy\nEntities: definitions in library, placed as instances with rotation")}</pre>
             </details>
           </section>
         </div>
@@ -476,7 +465,7 @@ Entities: definitions in library, placed as instances with rotation`}</pre>
       {/* Footer */}
       <footer>
         <span>
-          MCP endpoint <code>127.0.0.1:{status.port}/mcp</code>
+          {tr("MCP endpoint")} <code>127.0.0.1:{status.port}/mcp</code>
         </span>
         <span>OrlaBlocks v{__APP_VERSION__}</span>
       </footer>

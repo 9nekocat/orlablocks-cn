@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
 import { X } from "lucide-react";
 import { findRefs, MAX_NAME, NAME_PATTERN, resolveRef, SIGIL, type Library, type LibraryKind } from "../shared/library";
@@ -142,7 +143,7 @@ export function RefTextArea({
           ))}
         </ul>
       )}
-      {unknown.length > 0 && <div className="ref-unknown">Not in the library: {unknown.join(", ")}</div>}
+      {unknown.length > 0 && <div className="ref-unknown">{tr("Not in the library:")} {unknown.join(", ")}</div>}
     </div>
   );
 }
@@ -161,7 +162,7 @@ export function TagsField({
   tags,
   onChange,
   onCreate,
-  placeholder = "add a tag…",
+  placeholder = tr("add a tag…"),
 }: {
   library: Library | null;
   tags: string[];
@@ -238,7 +239,7 @@ export function TagsField({
             >
               {o.create ? (
                 <>
-                  Create <span className="sigil tag">#</span>
+                  {tr("Create")} <span className="sigil tag">#</span>
                   {o.name}
                 </>
               ) : (

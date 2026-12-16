@@ -226,3 +226,9 @@ Shared vocabulary for this project, for humans and agents alike. Use these names
 
 - **polar placement**: one-shot box, cylinder or instance placement around a supported cylinder (`polar`, phase 19.7). Local angle is CCW from east and composes with target yaw; elevation is relative to target base. Stores ordinary world pose with no live dependency.
 - **wall attachment**: a persistent ordinary-instance mount (`wallAttachment`, phase 19.7) on an upright smooth circular room cylinder. Stores support ID, inner/outer side, local angle, base-relative elevation, signed surface-normal offset and facing offset. Target edits resolve world poses in the same undo step. Broken support retains the relation and last pose; detach preserves world pose. Inner normal points inward; instance local +x faces the normal plus facing offset.
+
+## Bundled plugins
+
+- **Plugin host** loads trusted modules under `src/plugins/*/plugin.ts` at build time. The editor and Control Panel share a versioned API. Each origin has its own activation preferences.
+- **Language plugin** supplies one UI dictionary. The fallback is English. Project content, protocol values, hotkeys and agent guides keep their underlying values.
+- **Codex MCP plugin** registers the local OrlaBlocks Streamable HTTP endpoint with Codex. It reuses the scene server and its undo history.

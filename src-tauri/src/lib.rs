@@ -1,7 +1,9 @@
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Child, Command};
-use std::sync::Mutex;
+use std::sync::{Mutex, Arc, atomic::{AtomicU16, Ordering}};
+use std::io::{BufRead, BufReader, Write};
+mod codex_mcp;
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, State};
 
@@ -15,8 +17,10 @@ pub struct AppConfig {
 
 impl Default for AppConfig {
     fn default() -> Self {
-        let docs = dirs::document_dir().unwrap_or_else(|| PathBuf::from("."));
-        let default_data = docs.join("Orlablocks").to_string_lossy().to_string();
+        let data = profile_override().map(|root| root.join("data")).unwrap_or_else(|| {
+            dirs::document_dir().unwrap_or_else(|| PathBuf::from(".")).join("Orlablocks")
+        });
+        let default_data = data.to_string_lossy().to_string();
         Self {
             data_dir: default_data.clone(),
             port: 5170,
@@ -26,9 +30,8 @@ impl Default for AppConfig {
 }
 
 pub struct ServerState {
-    pub child: Mutex<Option<Child>>,
+    child: Mutex<Option<(Child, Arc<AtomicU16>)>>,
     pub config: Mutex<AppConfig>,
-    pub active_port: Mutex<u16>,
 }
 
 #[derive(Serialize)]
@@ -49,9 +52,15 @@ pub struct ActionResult {
 
 const SKILL_CONTENT: &str = include_str!("../../skills/orlablocks/SKILL.md");
 
+// An isolated desktop profile for portable use and packaged-app tests.
+fn profile_override() -> Option<PathBuf> {
+    std::env::var_os("ORLABLOCKS_HOME").map(PathBuf::from).filter(|p| p.is_absolute())
+}
+
 fn config_path() -> PathBuf {
-    let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-    home.join(".orlablocks").join("config.json")
+    profile_override().unwrap_or_else(|| {
+        dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")).join(".orlablocks")
+    }).join("config.json")
 }
 
 fn load_config() -> AppConfig {
@@ -217,7 +226,7 @@ mod portable {
     }
 
     pub(super) fn unpack_into(base: &std::path::Path) -> Option<PathBuf> {
-        let version = env!("CARGO_PKG_VERSION");
+        let version = concat!(env!("CARGO_PKG_VERSION"), "-cn");
         let dir = base.join(version);
         // A folder is only used once complete: it's unpacked beside it, marked, then renamed into place.
         if dir.join(".complete").exists() {
@@ -235,19 +244,17 @@ mod portable {
     }
 }
 
-fn spawn_child(data_dir: &str, port: u16) -> Option<Child> {
+fn spawn_child(data_dir: &str, port: u16) -> Option<(Child, Arc<AtomicU16>)> {
     let node_bin = find_node_binary()?;
     let script = find_server_entry()?;
     let _ = fs::create_dir_all(data_dir);
 
-    let log_file = dirs::home_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join(".orlablocks/server.log");
+    let log_file = config_path().with_file_name("server.log");
     if let Some(p) = log_file.parent() {
         let _ = fs::create_dir_all(p);
     }
 
-    let log_out = fs::OpenOptions::new()
+    let mut log_out = fs::OpenOptions::new()
         .create(true)
         .append(true)
         .open(&log_file)
@@ -261,31 +268,52 @@ fn spawn_child(data_dir: &str, port: u16) -> Option<Child> {
         .arg(port.to_string())
         .arg("--data")
         .arg(data_dir)
-        .stdout(log_out)
+        .arg("--host").arg("127.0.0.1")
+        .env("ORLABLOCKS_REPORT_PORT", "1")
+        .stdout(std::process::Stdio::piped())
         .stderr(log_err);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    command.spawn().ok()
+    let mut child = command.spawn().ok()?;
+    let stdout = child.stdout.take()?;
+    // Each launch owns its own port cell. Late log lines from a stopped server cannot
+    // change the URL of a replacement. Never probe a different service on a busy port.
+    let active = Arc::new(AtomicU16::new(0));
+    let bound = Arc::clone(&active);
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if let Some(actual) = line.strip_prefix("ORLABLOCKS_PORT=").and_then(|s| s.parse::<u16>().ok()) {
+                if actual > 0 { let _ = bound.compare_exchange(0, actual, Ordering::Release, Ordering::Relaxed); }
+            }
+            let _ = writeln!(log_out, "{line}");
+        }
+    });
+    Some((child, active))
+}
+
+#[tauri::command]
+fn install_codex_mcp(state: State<'_, ServerState>, port: u16) -> Result<bool, String> {
+    let mut guard = state.child.lock().unwrap();
+    let (child, active) = guard.as_mut().ok_or("stale")?;
+    if port == 0 || active.load(Ordering::Acquire) != port || !matches!(child.try_wait(), Ok(None)) {
+        return Err("stale".into());
+    }
+    codex_mcp::install(port).map_err(String::from)
 }
 
 #[tauri::command]
 fn get_status(state: State<'_, ServerState>) -> ServerStatus {
     let cfg = state.config.lock().unwrap().clone();
-    let port = *state.active_port.lock().unwrap();
     let mut child_guard = state.child.lock().unwrap();
-
-    let is_running = if let Some(ref mut child) = *child_guard {
-        match child.try_wait() {
-            Ok(None) => true,
-            _ => false,
-        }
-    } else {
-        false
-    };
-
+    let actual = child_guard.as_mut().and_then(|(child, active)| {
+        let port = active.load(Ordering::Acquire);
+        (port != 0 && matches!(child.try_wait(), Ok(None))).then_some(port)
+    });
+    let is_running = actual.is_some();
+    let port = actual.unwrap_or(cfg.port);
     ServerStatus {
         status: if is_running { "ok".to_string() } else { "stopped".to_string() },
         port,
@@ -332,7 +360,7 @@ fn restart_server_internal(state: &ServerState) {
     };
 
     let mut child_guard = state.child.lock().unwrap();
-    if let Some(ref mut child) = *child_guard {
+    if let Some((child, _)) = child_guard.as_mut() {
         let _ = child.kill();
         let _ = child.wait();
     }
@@ -348,7 +376,7 @@ fn restart_server(state: State<'_, ServerState>) -> bool {
 /// Stops the server if it's running; false if there was none.
 fn stop_child(state: &ServerState) -> bool {
     let mut child_guard = state.child.lock().unwrap();
-    if let Some(ref mut child) = *child_guard {
+    if let Some((child, _)) = child_guard.as_mut() {
         let _ = child.kill();
         let _ = child.wait();
         *child_guard = None;
@@ -365,6 +393,7 @@ fn stop_server(state: State<'_, ServerState>) -> bool {
 
 #[tauri::command]
 fn install_claude_desktop(port: u16) -> Result<ActionResult, String> {
+    #[cfg(not(windows))]
     let home = dirs::home_dir().ok_or("Cannot locate user home directory")?;
     #[cfg(target_os = "macos")]
     let config_path = home.join("Library/Application Support/Claude/claude_desktop_config.json");
@@ -474,7 +503,6 @@ pub fn run() {
     let state = ServerState {
         child: Mutex::new(initial_child),
         config: Mutex::new(config),
-        active_port: Mutex::new(port),
     };
 
     tauri::Builder::default()
@@ -487,6 +515,7 @@ pub fn run() {
             restart_server,
             stop_server,
             install_claude_desktop,
+            install_codex_mcp,
             install_skill,
             export_skill_dialog
         ])

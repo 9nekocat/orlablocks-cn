@@ -1,0 +1,37 @@
+:root:lang(zh-CN) {
+  --body: "Nunito", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --display: "Fredoka", var(--body);
+}
+.ob-plugins-trigger, .ob-plugins button, .ob-plugin-panel button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font: 800 13px/1.4 var(--body);
+  cursor: pointer; white-space: nowrap;
+}
+.ob-plugins-trigger:hover, .ob-plugins button:hover, .ob-plugin-panel button:hover { background: var(--hover); }
+.ob-plugins button:disabled, .ob-plugin-panel button:disabled { opacity: .55; cursor: default; }
+.ob-plugins-trigger { border: 2px solid var(--edge); box-shadow: var(--shadow-sm); height: 34px; }
+.top .ob-plugins-trigger { margin-left: auto; }
+.ob-plugins, .ob-plugin-panel {
+  color: var(--ink); font: 600 14px/1.55 var(--body); background: var(--surface);
+  border: 2px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow-md);
+  padding: 18px; text-align: start; white-space: normal;
+}
+.ob-plugins { width: min(470px, 92vw); max-height: 85vh; overflow: auto; }
+.ob-plugins::backdrop { background: rgba(23,25,46,.4); }
+.ob-plugin-heading, .ob-plugin-choice { display: flex; gap: 12px; align-items: center; }
+.ob-plugin-heading { justify-content: space-between; font-size: 19px; margin-bottom: 12px; }
+.ob-plugin-choice { padding: 12px 0; border-top: 1px solid var(--divider); cursor: pointer; }
+.ob-plugin-choice input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent); }
+.ob-plugins small, .ob-plugins p, .ob-plugin-panel p { font-size: 13px; color: var(--ink-soft); margin: 8px 0; }
+.ob-plugins .ob-apply, .ob-plugin-panel .ob-apply { background: var(--mint); color: var(--btn-ink); }
+.ob-plugin-panel { margin: 14px 0; }
+.ob-plugins .ob-plugin-panel { padding: 12px; box-shadow: none; border: 1px solid var(--line); margin-bottom: 0; }
+.ob-plugin-panel pre { background: var(--field); color: var(--ink); padding: 9px; border-radius: 8px; font: 12px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ob-plugin-panel .ob-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ob-plugins [role="alert"], .ob-plugin-panel [role="alert"] { color: var(--danger); }
+
+@media (max-width: 1280px) {
+  .top-left .ob-plugins-trigger span { display: none; }
+  .top-left .ob-plugins-trigger { padding: 6px; }
+}

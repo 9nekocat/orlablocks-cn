@@ -158,6 +158,8 @@ function listenWithFallback(server: HttpServer, startPort: number, host: string,
 
 try {
   activePort = await listenWithFallback(httpServer, requestedPort, HOST);
+  // Only the desktop parent consumes this readiness record. The requested port may be occupied.
+  if (process.env.ORLABLOCKS_REPORT_PORT === "1") console.log("ORLABLOCKS_PORT=" + activePort);
   console.log(`orlablocks editor (${isProd ? "production" : "development"}): http://${HOST}:${activePort}`);
   console.log(`MCP endpoint:            http://${HOST}:${activePort}/mcp`);
   const open = workspace.getOpen();

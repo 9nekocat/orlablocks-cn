@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import {
   Activity,
   Box as BoxIcon,
@@ -40,46 +41,46 @@ import { WALK_DRAG, type Tool } from "./Viewport";
 export const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
 
 export const TOOLS: { tool: Tool; label: string; key: string; icon: LucideIcon }[] = [
-  { tool: "select", label: "Select", key: "v", icon: MousePointer2 },
-  { tool: "hand", label: "Hand", key: "h", icon: Hand },
-  { tool: "box", label: "Box", key: "b", icon: BoxIcon },
-  { tool: "cylinder", label: "Cylinder", key: "c", icon: Cylinder },
-  { tool: "pen", label: "Pen (free-form)", key: "p", icon: PenTool },
-  { tool: "terrain", label: "Terrain", key: "t", icon: Mountain },
-  { tool: "line", label: "Line", key: "l", icon: Waypoints },
-  { tool: "ramp", label: "Ramp (and stairs)", key: "r", icon: Stairs },
-  { tool: "note", label: "Note", key: "n", icon: StickyNote },
-  { tool: "walk", label: "Walk (drag onto the view, or click in it)", key: "w", icon: PersonStanding },
+  { tool: "select", label: tr("Select"), key: "v", icon: MousePointer2 },
+  { tool: "hand", label: tr("Hand"), key: "h", icon: Hand },
+  { tool: "box", label: tr("Box"), key: "b", icon: BoxIcon },
+  { tool: "cylinder", label: tr("Cylinder"), key: "c", icon: Cylinder },
+  { tool: "pen", label: tr("Pen (free-form)"), key: "p", icon: PenTool },
+  { tool: "terrain", label: tr("Terrain"), key: "t", icon: Mountain },
+  { tool: "line", label: tr("Line"), key: "l", icon: Waypoints },
+  { tool: "ramp", label: tr("Ramp (and stairs)"), key: "r", icon: Stairs },
+  { tool: "note", label: tr("Note"), key: "n", icon: StickyNote },
+  { tool: "walk", label: tr("Walk (drag onto the view, or click in it)"), key: "w", icon: PersonStanding },
 ];
 
 /** What each tool does and its modifiers, shown in the info-label. */
 export const HINTS: Record<Tool, string> = {
-  select: `click to select (Shift adds) · drag a box to move it (Alt copies, Alt+J repeats) · ⇧X/⇧Z mirror · drag empty ground to marquee · ${MOD}A all · Space to pan`,
-  hand: "drag to pan · scroll to zoom · A/D or ←/→ to rotate",
-  box: `drag to draw, on the surface under the cursor (a top, a floor, a wall top, else the ground) · Shift square · Alt from center · ${MOD} no snap · Esc to cancel`,
-  cylinder: `drag to draw, on the surface under the cursor · Shift circle · Alt from center · ${MOD} no snap · Esc to cancel`,
-  pen: `click for a corner (the first one sets the surface it stands on) · drag for a curve · click the first point or Enter to close · ⌫ removes the last point · ${MOD} no snap · Esc to cancel`,
-  terrain: `drag to draw terrain on the ground · Shift square · Alt from center · ${MOD} no snap · Esc to cancel`,
-  line: `click to place a point on the surface under the cursor · drag for a curve · double-click or Enter to finish · ⌫ removes the last point · ${MOD} no snap · Esc to cancel`,
-  ramp: `click on the floor, then on the top it climbs to (each point on the surface under the cursor) · drag for a curve · double-click or Enter to finish · ⌫ removes the last point · ${MOD} no snap · Esc to cancel`,
-  note: "click to pin a note on the surface under the cursor, then write it in the inspector · a label (up to 3 letters) makes it a flag",
-  walk: "click on a floor to drop in · then the mouse looks, WASD walks, E/Q float, F lands, Shift is fast, the wheel sets the speed, a click takes a shot · Esc pauses, Esc again exits",
+  select: tr("click to select (Shift adds) · drag a box to move it (Alt copies, Alt+J repeats) · ⇧X/⇧Z mirror · drag empty ground to marquee · {0}A all · Space to pan", MOD),
+  hand: tr("drag to pan · scroll to zoom · A/D or ←/→ to rotate"),
+  box: tr("drag to draw, on the surface under the cursor (a top, a floor, a wall top, else the ground) · Shift square · Alt from center · {0} no snap · Esc to cancel", MOD),
+  cylinder: tr("drag to draw, on the surface under the cursor · Shift circle · Alt from center · {0} no snap · Esc to cancel", MOD),
+  pen: tr("click for a corner (the first one sets the surface it stands on) · drag for a curve · click the first point or Enter to close · ⌫ removes the last point · {0} no snap · Esc to cancel", MOD),
+  terrain: tr("drag to draw terrain on the ground · Shift square · Alt from center · {0} no snap · Esc to cancel", MOD),
+  line: tr("click to place a point on the surface under the cursor · drag for a curve · double-click or Enter to finish · ⌫ removes the last point · {0} no snap · Esc to cancel", MOD),
+  ramp: tr("click on the floor, then on the top it climbs to (each point on the surface under the cursor) · drag for a curve · double-click or Enter to finish · ⌫ removes the last point · {0} no snap · Esc to cancel", MOD),
+  note: tr("click to pin a note on the surface under the cursor, then write it in the inspector · a label (up to 3 letters) makes it a flag"),
+  walk: tr("click on a floor to drop in · then the mouse looks, WASD walks, E/Q float, F lands, Shift is fast, the wheel sets the speed, a click takes a shot · Esc pauses, Esc again exits"),
 };
 
 /** The hint in an array's edit mode (10.4: double-click it, or Edit items). */
 export const EDIT_ARRAY_HINT =
-  `click an item's dot (Shift-click adds) · ⌫ skips the selected items, or brings skipped ones back · drag the orange handles: a center (it snaps to shapes' centers), ` +
-  `a radius (Shift: a circle's start), a grid's spacing (Shift: equal) · a path's or an area's points drag as a line's · ${MOD} no snap · Esc or click outside to finish`;
+  tr("click an item's dot (Shift-click adds) · ⌫ skips the selected items, or brings skipped ones back · drag the orange handles: a center (it snaps to shapes' centers), ") +
+  tr("a radius (Shift: a circle's start), a grid's spacing (Shift: equal) · a path's or an area's points drag as a line's · {0} no snap · Esc or click outside to finish", MOD);
 
 /** The hint while editing a free-form's points (the Select tool, after double-clicking it). */
 export const EDIT_POINTS_HINT =
-  `drag a point or handle (Alt breaks a smooth point; a line's point: its green arrow raises it) · Shift-click adds points · click an edge to add a point · ` +
-  `double-click a point: corner ↔ smooth · ⌫ deletes points · ${MOD} no snap · Esc or click outside to finish`;
+  tr("drag a point or handle (Alt breaks a smooth point; a line's point: its green arrow raises it) · Shift-click adds points · click an edge to add a point · ") +
+  tr("double-click a point: corner ↔ smooth · ⌫ deletes points · {0} no snap · Esc or click outside to finish", MOD);
 
 const KINDS: { kind: ShapeKind; label: string; icon: LucideIcon }[] = [
-  { kind: "room", label: "Room (hollow)", icon: SquareDashed },
-  { kind: "volume", label: "Volume (solid)", icon: Square },
-  { kind: "hole", label: "Hole (cuts overlapping solids with matching cut tags; in terrain sources, cuts only that terrain where the volume meets its surface)", icon: SquareDot },
+  { kind: "room", label: tr("Room (hollow)"), icon: SquareDashed },
+  { kind: "volume", label: tr("Volume (solid)"), icon: Square },
+  { kind: "hole", label: tr("Hole (cuts overlapping solids with matching cut tags; in terrain sources, cuts only that terrain where the volume meets its surface)"), icon: SquareDot },
 ];
 
 /** The floating bar at the bottom: the tools, then undo / redo / clear. */
@@ -128,15 +129,15 @@ export function ToolBar({
         icon={Undo2}
         onClick={onUndo}
         disabled={!connected || !history.canUndo}
-        title={history.undoLabel ? `Undo: ${history.undoLabel} (${MOD}Z)` : "Nothing to undo"}
+        title={history.undoLabel ? tr("Undo: {0} ({1}Z)", history.undoLabel, MOD) : tr("Nothing to undo")}
       />
       <IconButton
         icon={Redo2}
         onClick={onRedo}
         disabled={!connected || !history.canRedo}
-        title={history.redoLabel ? `Redo: ${history.redoLabel} (${MOD}⇧Z)` : "Nothing to redo"}
+        title={history.redoLabel ? tr("Redo: {0} ({1}⇧Z)", history.redoLabel, MOD) : tr("Nothing to redo")}
       />
-      <IconButton icon={Trash2} onClick={onClear} disabled={!connected} title="Clear the scene" />
+      <IconButton icon={Trash2} onClick={onClear} disabled={!connected} title={tr("Clear the scene")} />
     </div>
   );
 }
@@ -178,7 +179,7 @@ export function ContextualBar({
                 key={k}
                 className={k === kind ? "active" : ""}
                 disabled={kindDisabled}
-                title={kindDisabled ? `${label}: select a single shape to change its kind` : label}
+                title={kindDisabled ? tr("{0}: select a single shape to change its kind", label) : label}
                 onClick={() => onKind(k)}
               >
                 <Icon size={16} />
@@ -194,7 +195,7 @@ export function ContextualBar({
             key={c}
             className={c === color ? "swatch active" : "swatch"}
             style={{ background: PALETTE[c] }}
-            title={c}
+            title={tr(c)}
             onClick={() => onColor(c)}
           />
         ))}
@@ -208,11 +209,11 @@ export function WalkBar({ preset, onPreset }: { preset: WalkPreset; onPreset: (p
   return (
     <div className="contextual-bar">
       <div className="segmented labeled">
-        <button className={preset === "first" ? "active" : ""} title="First person: the camera is the eye" onClick={() => onPreset("first")}>
-          <User size={15} /> First person
+        <button className={preset === "first" ? "active" : ""} title={tr("First person: the camera is the eye")} onClick={() => onPreset("first")}>
+          <User size={15} /> {tr("First person")}
         </button>
-        <button className={preset === "third" ? "active" : ""} title="Third person: over the shoulder of the human" onClick={() => onPreset("third")}>
-          <UserRound size={15} /> Third person
+        <button className={preset === "third" ? "active" : ""} title={tr("Third person: over the shoulder of the human")} onClick={() => onPreset("third")}>
+          <UserRound size={15} /> {tr("Third person")}
         </button>
       </div>
     </div>
@@ -249,9 +250,9 @@ export function ViewBar({
     <div className="view-bar">
       {isolated && (
         <>
-          <span className="isolated" title="Only this and what's in it show (Esc with nothing selected, or I, shows everything)">
+          <span className="isolated" title={tr("Only this and what's in it show (Esc with nothing selected, or I, shows everything)")}>
             <Focus size={13} /> {isolated.label}
-            <button type="button" title="Show everything" onClick={isolated.onEnd}>
+            <button type="button" title={tr("Show everything")} onClick={isolated.onEnd}>
               <X size={13} />
             </button>
           </span>
@@ -262,53 +263,53 @@ export function ViewBar({
         <button
           type="button"
           className={modifiers.on ? "toggle" : "toggle off"}
-          title={modifiers.on ? "Hide terrain modifiers (see only the generated terrain)" : "Show terrain modifiers"}
+          title={modifiers.on ? tr("Hide terrain modifiers (see only the generated terrain)") : tr("Show terrain modifiers")}
           onClick={modifiers.onToggle}
         >
-          <Mountain size={13} /> modifiers
+          <Mountain size={13} /> {tr("modifiers")}
         </button>
       )}
       <button
         type="button"
         className={holes.on ? "toggle" : "toggle off"}
-        title={holes.on ? "Hide holes: see only what they cut away" : "Show holes as ghosts"}
+        title={holes.on ? tr("Hide holes: see only what they cut away") : tr("Show holes as ghosts")}
         onClick={holes.onToggle}
       >
-        {holes.on ? <Eye size={13} /> : <EyeOff size={13} />} holes
+        {holes.on ? <Eye size={13} /> : <EyeOff size={13} />} {tr("holes")}
       </button>
-      <button type="button" className={grid.on ? "toggle" : "toggle off"} title={grid.on ? "Hide the grid" : "Show the grid"} onClick={grid.onToggle}>
-        <Grid3x3 size={13} /> grid
+      <button type="button" className={grid.on ? "toggle" : "toggle off"} title={grid.on ? tr("Hide the grid") : tr("Show the grid")} onClick={grid.onToggle}>
+        <Grid3x3 size={13} /> {tr("grid")}
       </button>
-      <button type="button" className={notes.on ? "toggle" : "toggle off"} title={notes.on ? "Hide the notes" : "Show the notes"} onClick={notes.onToggle}>
-        <StickyNote size={13} /> notes
+      <button type="button" className={notes.on ? "toggle" : "toggle off"} title={notes.on ? tr("Hide the notes") : tr("Show the notes")} onClick={notes.onToggle}>
+        <StickyNote size={13} /> {tr("notes")}
       </button>
-      <button type="button" className={lines.on ? "toggle" : "toggle off"} title={lines.on ? "Hide the lines" : "Show the lines"} onClick={lines.onToggle}>
-        <Spline size={13} /> lines
+      <button type="button" className={lines.on ? "toggle" : "toggle off"} title={lines.on ? tr("Hide the lines") : tr("Show the lines")} onClick={lines.onToggle}>
+        <Spline size={13} /> {tr("lines")}
       </button>
       <button
         type="button"
         className={cursor.on ? "toggle" : "toggle off"}
-        title={cursor.on ? "Hide the 3D cursor (where the pointer meets the scene)" : "Show the 3D cursor: where the pointer meets the scene"}
+        title={cursor.on ? tr("Hide the 3D cursor (where the pointer meets the scene)") : tr("Show the 3D cursor: where the pointer meets the scene")}
         onClick={cursor.onToggle}
       >
-        <Crosshair size={13} /> cursor
+        <Crosshair size={13} /> {tr("cursor")}
       </button>
       <button
         type="button"
         className={stats.on ? "toggle" : "toggle off"}
-        title={stats.on ? "Hide the stats (navigation FPS, CPU render time, draw calls, triangles, shapes)" : "Show the stats: navigation FPS, CPU render time, draw calls, triangles and shapes"}
+        title={stats.on ? tr("Hide the stats (navigation FPS, CPU render time, draw calls, triangles, shapes)") : tr("Show the stats: navigation FPS, CPU render time, draw calls, triangles and shapes")}
         onClick={stats.onToggle}
       >
-        <Activity size={13} /> stats
+        <Activity size={13} /> {tr("stats")}
       </button>
       <span className="sep" />
-      <button type="button" title="Take a shot of the view (K)" onClick={shots.onShutter}>
+      <button type="button" title={tr("Take a shot of the view (K)")} onClick={shots.onShutter}>
         <Camera size={13} />
       </button>
       <button
         type="button"
         className={shots.panelOpen ? "toggle" : "toggle off"}
-        title={shots.panelOpen ? "Hide the Shots panel" : "Show the Shots panel"}
+        title={shots.panelOpen ? tr("Hide the Shots panel") : tr("Show the Shots panel")}
         onClick={shots.onTogglePanel}
       >
         <Images size={13} /> {shots.count}
@@ -334,11 +335,11 @@ function ThemeToggle() {
     return () => query.removeEventListener("change", onChange);
   }, []);
   const Icon = THEME_ICONS[choice];
-  const now = choice === "system" ? `System (${dark ? "dark" : "light"} now)` : choice === "light" ? "Light" : "Dark";
+  const now = choice === "system" ? tr("System ({0} now)", tr(dark ? "dark" : "light")) : choice === "light" ? tr("Light") : tr("Dark");
   return (
     <button
       type="button"
-      title={`Theme: ${now}. Click for ${nextTheme(choice)}`}
+      title={tr("Theme: {0}. Click for {1}", now, tr(nextTheme(choice)))}
       onClick={() => {
         const next = nextTheme(choice);
         applyTheme(next);
@@ -349,4 +350,3 @@ function ThemeToggle() {
     </button>
   );
 }
-

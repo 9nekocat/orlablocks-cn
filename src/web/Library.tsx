@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
 import { isBuiltInTag, NAME_PATTERN, SIGIL, type EntityMeta, type Library, type LibraryEdit, type LibraryKind, type Skill, type Tag, type Uses } from "../shared/library";
@@ -62,17 +63,17 @@ export function LibraryPanel({
         <nav>
           {(["skills", "tags", "guide"] as const).map((t) => (
             <button key={t} type="button" className={t === tab ? "tab active" : "tab"} onClick={() => setTab(t)}>
-              {t === "skills" ? `Skills ${library.skills.length}` : t === "tags" ? `Tags ${library.tags.length}` : "Guide"}
+              {t === "skills" ? tr("Skills {0}", library.skills.length) : t === "tags" ? tr("Tags {0}", library.tags.length) : tr("Guide")}
             </button>
           ))}
         </nav>
-        <button type="button" disabled={!history.canUndo} title={history.undoLabel ? `Undo in the library: ${history.undoLabel} (⌘Z)` : "Nothing to undo in the library"} onClick={() => send({ type: "library_undo" })}>
+        <button type="button" disabled={!history.canUndo} title={history.undoLabel ? tr("Undo in the library: {0} (⌘Z)", history.undoLabel) : tr("Nothing to undo in the library")} onClick={() => send({ type: "library_undo" })}>
           <Undo2 size={14} />
         </button>
-        <button type="button" disabled={!history.canRedo} title={history.redoLabel ? `Redo in the library: ${history.redoLabel} (⇧⌘Z)` : "Nothing to redo in the library"} onClick={() => send({ type: "library_redo" })}>
+        <button type="button" disabled={!history.canRedo} title={history.redoLabel ? tr("Redo in the library: {0} (⇧⌘Z)", history.redoLabel) : tr("Nothing to redo in the library")} onClick={() => send({ type: "library_redo" })}>
           <Redo2 size={14} />
         </button>
-        <button type="button" title="Close the library" onClick={onClose}>
+        <button type="button" title={tr("Close the library")} onClick={onClose}>
           <X size={14} />
         </button>
       </header>
@@ -88,8 +89,8 @@ export function LibraryPanel({
 }
 
 function usedText(u: { nodes: number; scenes: number } | undefined) {
-  if (!u) return "unused";
-  return `${u.nodes} node${u.nodes === 1 ? "" : "s"}${u.scenes > 1 ? ` in ${u.scenes} scenes` : ""}`;
+  if (!u) return tr("unused");
+  return tr(u.nodes === 1 ? "{0} node" : "{0} nodes", u.nodes) + (u.scenes > 1 ? " " + tr("in {0} scenes", u.scenes) : "");
 }
 
 function RecordList({ kind, library, uses, edit }: { kind: LibraryKind; library: Library; uses: Uses; edit: (e: LibraryEdit) => void }) {
@@ -102,14 +103,14 @@ function RecordList({ kind, library, uses, edit }: { kind: LibraryKind; library:
     <>
       <p className="library-intro">
         {kind === "skill"
-          ? "What the player can do. Write @name in any description to refer to one; the agent designs around them."
-          : "Properties of things, carried by nodes. Write #name in any description to refer to one."}
+          ? tr("What the player can do. Write @name in any description to refer to one; the agent designs around them.")
+          : tr("Properties of things, carried by nodes. Write #name in any description to refer to one.")}
       </p>
       {adding ? (
         <NewRecord kind={kind} library={library} onDone={() => setAdding(false)} edit={edit} onAdded={setOpenName} />
       ) : (
         <button type="button" className="labeled add" onClick={() => setAdding(true)}>
-          <Plus size={14} /> New {noun}
+          <Plus size={14} /> {tr(noun === "tag" ? "New tag" : "New skill")}
         </button>
       )}
       <ul className="records">
@@ -124,7 +125,7 @@ function RecordList({ kind, library, uses, edit }: { kind: LibraryKind; library:
             {openName === r.name && <RecordEditor kind={kind} record={r} library={library} edit={edit} onRenamed={setOpenName} />}
           </li>
         ))}
-        {records.length === 0 && !adding && <li className="empty">No {noun}s yet.</li>}
+        {records.length === 0 && !adding && <li className="empty">{tr(noun === "tag" ? "No tags yet." : "No skills yet.")}</li>}
       </ul>
     </>
   );
@@ -137,10 +138,10 @@ export function EntityEditor({ meta, library, edit }: { meta: EntityMeta; librar
   return (
     <div className="record-editor">
       <label>
-        <span>name</span>
+        <span>{tr("name")}</span>
         <input
           value={name}
-          title={`Its name (its ID, ${meta.id}, stays)`}
+          title={tr("Its name (its ID, {0}, stays)", meta.id)}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => (name.trim() && name.trim() !== meta.name ? edit({ entities: [{ id: meta.id, name: name.trim() }] }) : setName(meta.name))}
           onKeyDown={(e) => {
@@ -155,11 +156,11 @@ export function EntityEditor({ meta, library, edit }: { meta: EntityMeta; librar
       <DescriptionEditor
         library={library}
         value={meta.description ?? ""}
-        placeholder="What it is and does in the game: poisonous goo that hurts the player; @fish can clean it up…"
+        placeholder={tr("What it is and does in the game: poisonous goo that hurts the player; @fish can clean it up…")}
         onSave={(description) => edit({ entities: [{ id: meta.id, description }] })}
       />
       <label className="stacked">
-        <span>tags</span>
+        <span>{tr("tags")}</span>
         <TagsField
           library={library}
           tags={meta.tags ?? []}
@@ -172,10 +173,10 @@ export function EntityEditor({ meta, library, edit }: { meta: EntityMeta; librar
         <button
           type="button"
           className="labeled danger"
-          title="Delete the entity (only when it isn't placed anywhere; undo brings it back)"
+          title={tr("Delete the entity (only when it isn't placed anywhere; undo brings it back)")}
           onClick={() => edit({ remove: [{ kind: "entity", name: meta.id }] })}
         >
-          <Trash2 size={13} /> Delete
+          <Trash2 size={13} /> {tr("Delete")}
         </button>
       </div>
     </div>
@@ -235,15 +236,15 @@ function RecordEditor({
   return (
     <div className="record-editor">
       <label>
-        <span>name</span>
+        <span>{tr("name")}</span>
         <input
           className={valid ? undefined : "invalid"}
           value={name}
           readOnly={builtIn}
           title={
             builtIn
-              ? "Built in: every project has it, and it keeps its name"
-              : "Lowercase letters, digits, _ and -, starting with a letter. Renaming keeps the old name as an alias, so what refers to it still works"
+              ? tr("Built in: every project has it, and it keeps its name")
+              : tr("Lowercase letters, digits, _ and -, starting with a letter. Renaming keeps the old name as an alias, so what refers to it still works")
           }
           onChange={(e) => setName(e.target.value.toLowerCase())}
           onBlur={rename}
@@ -259,12 +260,12 @@ function RecordEditor({
       <DescriptionEditor
         library={library}
         value={record.description ?? ""}
-        placeholder={kind === "skill" ? "What the player can do with it: moves objects tagged #light…" : "What it means: small enough to lift…"}
+        placeholder={kind === "skill" ? tr("What the player can do with it: moves objects tagged #light…") : tr("What it means: small enough to lift…")}
         onSave={(description) => (kind === "skill" && !description ? undefined : edit({ upsert: [{ kind, name: record.name, description }] }))}
       />
       {kind === "skill" && (
         <label className="stacked">
-          <span>acts on</span>
+          <span>{tr("acts on")}</span>
           <TagsField
             library={library}
             tags={(record as Skill).tags ?? []}
@@ -275,15 +276,15 @@ function RecordEditor({
       )}
       <div className="record-actions">
         {record.aliases && record.aliases.length > 0 && (
-          <span className="aliases" title="Old names: references to them still work">
-            also {record.aliases.map((a) => `${SIGIL[kind]}${a}`).join(", ")}
+          <span className="aliases" title={tr("Old names: references to them still work")}>
+            {tr("also")} {record.aliases.map((a) => `${SIGIL[kind]}${a}`).join(", ")}
           </span>
         )}
         {builtIn ? (
-          <span className="aliases">built in</span>
+          <span className="aliases">{tr("built in")}</span>
         ) : (
-          <button type="button" className="labeled danger" title={`Delete ${SIGIL[kind]}${record.name}: what refers to it stays, unresolved (undo brings it back)`} onClick={() => edit({ remove: [{ kind, name: record.name }] })}>
-            <Trash2 size={13} /> Delete
+          <button type="button" className="labeled danger" title={tr("Delete {0}: what refers to it stays, unresolved (undo brings it back)", SIGIL[kind] + record.name)} onClick={() => edit({ remove: [{ kind, name: record.name }] })}>
+            <Trash2 size={13} /> {tr("Delete")}
           </button>
         )}
       </div>
@@ -309,7 +310,7 @@ function NewRecord({
   const [tags, setTags] = useState<string[]>([]);
   const taken = (kind === "tag" ? library.tags : library.skills).some((r) => r.name === name || r.aliases?.includes(name));
   const problem =
-    name === "" ? null : !NAME_PATTERN.test(name) ? "lowercase letters, digits, _ and -, starting with a letter" : taken ? `${SIGIL[kind]}${name} already exists` : null;
+    name === "" ? null : !NAME_PATTERN.test(name) ? tr("lowercase letters, digits, _ and -, starting with a letter") : taken ? tr("{0} already exists", SIGIL[kind] + name) : null;
   const ready = name !== "" && !problem && (kind === "tag" || description.trim() !== "");
   const add = () => {
     if (!ready) return;
@@ -337,7 +338,7 @@ function NewRecord({
         library={library}
         className="description"
         rows={3}
-        placeholder={kind === "skill" ? "What the player can do with it (needed)" : "What it means (optional)"}
+        placeholder={kind === "skill" ? tr("What the player can do with it (needed)") : tr("What it means (optional)")}
         value={description}
         onValue={setDescription}
         onKeyDown={(e) => {
@@ -347,16 +348,16 @@ function NewRecord({
       />
       {kind === "skill" && (
         <label className="stacked">
-          <span>acts on</span>
+          <span>{tr("acts on")}</span>
           <TagsField library={library} tags={tags} onChange={setTags} />
         </label>
       )}
       <div className="record-actions">
         <button type="button" className="labeled" onClick={onDone}>
-          Cancel
+          {tr("Cancel")}
         </button>
         <button type="button" className="labeled primary" disabled={!ready} onClick={add}>
-          Add {kind}
+          {tr(kind === "tag" ? "Add tag" : "Add skill")}
         </button>
       </div>
     </div>
@@ -379,8 +380,7 @@ function GuideEditor({ library, onSave }: { library: Library; onSave: (text: str
   return (
     <div className="guide-editor">
       <p className="library-intro">
-        What a good level is for this game: goals, the game's facts, principles, failures to avoid, house rules. Markdown. The agent reads it before
-        designing (get_guide design).
+        {tr("What a good level is for this game: goals, the game's facts, principles, failures to avoid, house rules. Markdown. The agent reads it before designing (get_guide design).")}
       </p>
       <RefTextArea
         library={library}

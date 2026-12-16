@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Package, Search } from "lucide-react";
@@ -76,7 +77,7 @@ export function EntityPicker({ value, library, title, onPick }: { value: string;
     <>
       <button ref={button} type="button" className="entity-button" title={title} onClick={() => (open ? setOpen(false) : show())}>
         <Package size={13} className="icon" />
-        <span className="name">{current ? current.name : `missing: ${value}`}</span>
+        <span className="name">{current ? current.name : tr("missing: {0}", value)}</span>
         <ChevronDown size={13} className="icon" />
       </button>
       {open &&
@@ -93,7 +94,7 @@ export function EntityPicker({ value, library, title, onPick }: { value: string;
                 autoFocus
                 type="search"
                 value={query}
-                placeholder={`Search ${library.entities.length} entities: name, #tag, @skill`}
+                placeholder={tr("Search {0} entities: name, #tag, @skill", library.entities.length)}
                 spellCheck={false}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -117,7 +118,7 @@ export function EntityPicker({ value, library, title, onPick }: { value: string;
               />
             </label>
             <div ref={list} className="entity-list-rows" style={{ maxHeight: LIST_MAX }}>
-              {shown.length === 0 && <div className="outliner-empty">No entity matches.</div>}
+              {shown.length === 0 && <div className="outliner-empty">{tr("No entity matches.")}</div>}
               {shown.map((e, i) => {
                 const tags = currentTags(library, e.tags);
                 return (

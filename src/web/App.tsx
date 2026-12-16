@@ -1,3 +1,5 @@
+import { PluginMenu } from "../plugins/PluginMenu";
+import { tr } from "../plugins/runtime";
 import { useStableList } from "./useStableList";
 import { sameValue } from "./reconcileScene";
 import { wallPose, wallSupportProblem } from "../shared/wallAttachment";
@@ -133,45 +135,45 @@ const title = (n: SceneNode) => (n.name ? `${n.name} (${n.id})` : n.id);
 const details = (s: Shape, library: Library | null) => {
   if (s.type === "array") {
     const { items } = arrayLayout(s);
-    const names = s.entities.map((e) => (library ? entityMeta(library, e.entity)?.name : undefined) ?? `missing entity ${e.entity}`).join(", ");
+    const names = s.entities.map((e) => (library ? entityMeta(library, e.entity)?.name : undefined) ?? tr("Missing entity {0}", e.entity)).join(", ");
     const b = boundsOf([s]);
     const size = `${round2(b.maxX - b.minX)} × ${round2(b.maxZ - b.minZ)} × ${round2(b.maxY - b.minY)} m`;
-    const skipped = s.skip?.length ? ` · ${s.skip.length} skipped` : "";
-    return `${items.length} × ${names}${skipped} · ${describeLayout(s.layout)} · ${size}`;
+    const skipped = s.skip?.length ? " · " + tr("{0} skipped", s.skip.length) : "";
+    return `${items.length} × ${names}${skipped} · ${describeLayout(s.layout, tr)} · ${size}`;
   }
   if (s.type === "instance") {
     const meta = library ? entityMeta(library, s.entity) : undefined;
     const b = boundsOf([s]);
     const tags = library && meta ? currentTags(library, meta.tags).map((t) => ` · #${t}`).join("") : "";
     const size = `${round2(b.maxX - b.minX)} × ${round2(b.maxZ - b.minZ)} × ${round2(b.maxY - b.minY)} m`;
-    return `${meta ? meta.name : `missing entity ${s.entity}`} · ${size} · y ${s.y} · ${s.rotation}°${tags}`;
+    return `${meta ? meta.name : tr("Missing entity {0}", s.entity)} · ${size} · y ${s.y} · ${s.rotation}°${tags}`;
   }
-  if (s.type === "terrain") return `${s.width} × ${s.depth} m · base ${s.y} · ${s.resolution} samples`;
-  if (s.type === "note") return `note${s.label ? ` · ${s.label}` : ""} · ${s.status} · by ${s.createdBy} · y ${s.y}`;
+  if (s.type === "terrain") return tr("{0} × {1} m · base {2} · {3} samples", s.width, s.depth, s.y, s.resolution);
+  if (s.type === "note") return `${tr("note")}${s.label ? ` · ${s.label}` : ""} · ${tr(s.status)} · ${tr("by {0}", tr(s.createdBy))} · y ${s.y}`;
   if (s.type === "line") {
     const path = polyline(s);
     const length = path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - path[i].x, p.y - path[i].y, p.z - path[i].z), 0);
-    const arrow = s.arrow === "end" ? " · arrow at the end" : s.arrow === "both" ? " · arrows at both ends" : "";
-    return `${s.points.length} points · ${round2(length)} m long · ${s.thickness} px${s.dashed ? " · dashed" : ""}${arrow}`;
+    const arrow = s.arrow === "end" ? tr(" · arrow at the end") : s.arrow === "both" ? tr(" · arrows at both ends") : "";
+    return `${tr("{0} points", s.points.length)} · ${tr("{0} m long", round2(length))} · ${s.thickness} px${s.dashed ? tr(" · dashed") : ""}${arrow}`;
   }
   if (s.type === "ramp") {
     const stations = rampStations(s);
     const ys = s.points.map((p) => p.y);
     const rise = round2(Math.max(...ys) - Math.min(...ys));
     const steps = s.step === undefined ? 0 : s.points.slice(1).reduce((n, p, i) => n + (p.y === s.points[i].y ? 0 : Math.max(1, Math.round(Math.abs(p.y - s.points[i].y) / s.step!))), 0);
-    const how = s.step === undefined ? "smooth" : `${steps} steps of ${s.step}`;
-    return `${s.points.length} points · ${round2(stations.at(-1)!.s)} m long · ${s.width} m wide · rises ${rise} m · ${how} · ${s.base}`;
+    const how = s.step === undefined ? tr("smooth") : tr("{0} steps of {1}", steps, s.step);
+    return [tr("{0} points", s.points.length), tr("{0} m long", round2(stations.at(-1)!.s)), tr("{0} m wide", s.width), tr("rises {0} m", rise), how, tr(s.base)].join(" · ");
   }
   const wall =
     s.kind === "room"
-      ? ` · wall ${wallOf(s)}`
-      : `${s.taper !== undefined ? ` · taper ${s.taper}` : ""}${s.bevel !== undefined ? ` · bevel ${s.bevel}` : ""}`;
+      ? ` · ${tr("wall")} ${wallOf(s)}`
+      : `${s.taper !== undefined ? ` · ${tr("taper")} ${s.taper}` : ""}${s.bevel !== undefined ? ` · ${tr("bevel")} ${s.bevel}` : ""}`;
   if (s.type === "freeform") {
     const b = footprintBounds(s);
-    return `${s.points.length} points · ${round2(b.maxX - b.minX)} × ${round2(b.maxZ - b.minZ)} × ${s.height} m${wall} · y ${s.y}`;
+    return `${tr("{0} points", s.points.length)} · ${round2(b.maxX - b.minX)} × ${round2(b.maxZ - b.minZ)} × ${s.height} m${wall} · y ${s.y}`;
   }
-  const sides = s.type === "cylinder" ? (s.sides !== undefined ? ` · ${s.sides} sides` : " · smooth") : "";
-  const tilt = `${s.pitch ? ` · pitch ${s.pitch}°` : ""}${s.roll ? ` · roll ${s.roll}°` : ""}`;
+  const sides = s.type === "cylinder" ? (s.sides !== undefined ? " · " + tr("{0} sides", s.sides) : tr(" · smooth")) : "";
+  const tilt = `${s.pitch ? ` · ${tr("pitch")} ${s.pitch}°` : ""}${s.roll ? ` · ${tr("roll")} ${s.roll}°` : ""}`;
   return `${s.width} × ${s.depth} × ${s.height} m${sides}${wall}${tilt} · y ${s.y} · ${s.rotation}°`;
 };
 
@@ -221,10 +223,10 @@ function linksOf(node: SceneNode | null, standingTarget: string | undefined, sen
     const onId = node.on.id;
     return [
       {
-        label: "on",
+        label: tr("on"),
         value: standingTarget ? `${standingTarget} (${onId})` : onId,
-        title: `It stands on ${onId}'s walking surface${node.type === "array" ? " (item by item on an array)" : ""}, and moves up and down with it`,
-        unlinkTitle: "Unlink: keep the height it has now (it stops standing on it)",
+        title: tr("It stands on {0}'s walking surface{1}, and moves up and down with it", onId, node.type === "array" ? tr(" (item by item on an array)") : ""),
+        unlinkTitle: tr("Unlink: keep the height it has now (it stops standing on it)"),
         onUnlink: () => send({ type: "update_nodes", changes: [{ id: node.id, on: null }] }),
       },
     ];
@@ -233,10 +235,10 @@ function linksOf(node: SceneNode | null, standingTarget: string | undefined, sen
     const { stops, style } = node.through;
     return [
       {
-        label: "through",
-        value: `${stops.length} stop${stops.length === 1 ? "" : "s"}${style === "jumps" ? ", as jumps" : ""}`,
-        title: `Its points come from ${stops.join(", ")}: it follows them when they move`,
-        unlinkTitle: "Unlink: keep the points it has now (editing them unlinks it too)",
+        label: tr("through"),
+        value: tr(stops.length === 1 ? "{0} stop" : "{0} stops", stops.length) + (style === "jumps" ? tr(", as jumps") : ""),
+        title: tr("Its points come from {0}: it follows them when they move", stops.join(", ")),
+        unlinkTitle: tr("Unlink: keep the points it has now (editing them unlinks it too)"),
         onUnlink: () => send({ type: "update_nodes", changes: [{ id: node.id, through: null }] }),
       },
     ];
@@ -284,7 +286,7 @@ export function App() {
   const [tool, setTool] = useState<Tool>("select");
   // Notes belong in scenes: the Note tool is off while an entity is open.
   const chooseTool = (t: Tool) => {
-    if (t === "note" && state.current.open?.entity) return setNotice("Notes go in scenes, not in an entity");
+    if (t === "note" && state.current.open?.entity) return setNotice(tr("Notes go in scenes, not in an entity"));
     setTool(t);
   };
   // Holding Space switches to the hand for as long as it's held.
@@ -358,7 +360,7 @@ export function App() {
   const viewportApi = useRef<ViewportApi | null>(null);
   renderer.current = (job) => {
     const api = viewportApi.current;
-    return api ? api.render(job) : Promise.reject(new Error("The editor's view isn't up yet."));
+    return api ? api.render(job) : Promise.reject(new Error(tr("The editor's view isn't up yet.")));
   };
   const [shotsOpen, setShotsOpenState] = useState(() => {
     try {
@@ -388,7 +390,7 @@ export function App() {
       send({ type: "add_shot", camera: { kind: "editor", ...shot.camera }, width: shot.width, height: shot.height, image: await blobToBase64(shot.png) });
       if (!shotsOpen) setShotsOpen(true);
     } catch (err) {
-      setNotice("The shot wasn't taken");
+      setNotice(tr("The shot wasn't taken"));
       reportError("view", err);
     } finally {
       shooting.current = false;
@@ -434,7 +436,7 @@ export function App() {
     try {
       send({ type: "add_shot", camera: shot.camera, width: shot.width, height: shot.height, image: await blobToBase64(shot.png) });
     } catch (err) {
-      setNotice("The shot wasn't saved");
+      setNotice(tr("The shot wasn't saved"));
       reportError("view", err);
     }
   };
@@ -487,7 +489,7 @@ export function App() {
   const selectionIds = useMemo(() => new Set(selection), [selection]);
   const selectedNodes = useStableList(useMemo(() => nodes.filter((n) => selectionIds.has(n.id)), [nodes, selectionIds]));
   const selectedShapes = useStableList(useMemo(() => shapesUnder(nodes, selection), [nodes, selection]));
-  const sceneCounts = useMemo(() => countsText(nodes), [nodes]);
+  const sceneCounts = useMemo(() => countsText(nodes, tr), [nodes]);
 
   // A scene opened (here, in another tab, or when this tab connected): close the picker, drop the local state that
   // belonged to the old scene, and restore the scene's selection (the Viewport restores its camera). A rename
@@ -555,14 +557,14 @@ export function App() {
   const hideNode = useCallback((id: string, hidden: boolean) => send({ type: "update_nodes", changes: [{ id, hidden }] }), [send]);
   const frameNode = useCallback((id: string) => {
     const shapes = expandShapes(shapesUnder(state.current.nodes, [id]));
-    if (shapes.length === 0) setNotice("Nothing to frame: it's empty");
+    if (shapes.length === 0) setNotice(tr("Nothing to frame: it's empty"));
     else setCameraFrame({ bounds: boundsOf(shapes) });
   }, []);
   const entityNames = useMemo(() => Object.fromEntries((library?.entities ?? []).map((e) => [e.id, e.name])), [library?.entities]);
   const editLibrary = useCallback((e: LibraryEdit) => send({ type: "update_library", ...e }), [send]);
   const openEntity = useCallback((entity: string) => send({ type: "open_entity", entity }), [send]);
   const placeEntity = useCallback((id: string) => {
-    if (state.current.open?.entity) setNotice("Entities can't hold instances: go back to a scene to place one");
+    if (state.current.open?.entity) setNotice(tr("Entities can't hold instances: go back to a scene to place one"));
     else setPlacing((current) => current === id ? null : id);
   }, []);
   useEffect(() => { setContextMenu(null); setRenameRequest(null); }, [sceneKey, scene]);
@@ -687,7 +689,7 @@ export function App() {
       if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === "KeyJ") {
         e.preventDefault();
         if (lastCopy.current && selection.length > 0) duplicate(selection, lastCopy.current);
-        else setNotice("Alt-drag a copy first");
+        else setNotice(tr("Alt-drag a copy first"));
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -802,16 +804,16 @@ export function App() {
   }, [nodes, single, definitionsVersion]), sameValue);
   const contextNode = context === null ? undefined : byId.get(context);
   const contextLabel = contextNode && (contextNode.name ?? contextNode.id);
-  const selectionTitle = single ? title(single) : `${selectedNodes.length} selected`;
+  const selectionTitle = single ? title(single) : tr("{0} selected", selectedNodes.length);
   const selectionInfo = useMemo(() => {
-    if (!single) return `${selectedShapes.length} shape${selectedShapes.length === 1 ? "" : "s"}`;
+    if (!single) return tr(selectedShapes.length === 1 ? "{0} shape" : "{0} shapes", selectedShapes.length);
     if (!isShape(single)) {
       const descendants = subtreeIds(nodes, single.id);
       descendants.delete(single.id);
-      return countsText(nodes.filter((node) => descendants.has(node.id)));
+      return countsText(nodes.filter((node) => descendants.has(node.id)), tr);
     }
     const followers = nodes.filter((n) => isFollowing(n) && n.layout.along.id === single.id).map((n) => n.id);
-    return details(single, library) + (followers.length ? ` · followed by ${followers.join(", ")}` : "");
+    return details(single, library) + (followers.length ? " · " + tr("followed by {0}", followers.join(", ")) : "");
   }, [nodes, single, selectedShapes.length, library, definitionsVersion]);
   const followId = single?.type === "array" && single.layout.type === "path" ? single.layout.along?.id : undefined;
   const followTarget = followId ? byId.get(followId) : undefined;
@@ -978,7 +980,7 @@ export function App() {
 
     // The contextual bar (kind and colors) and the inspector (every other field): for the drawing tool's next shape,
     // or for the selection in the Select tool.
-    const nextTitle: Partial<Record<Tool, string>> = { box: "next box", cylinder: "next cylinder", pen: "next free-form", line: "next line", ramp: "next ramp", note: "next note" };
+    const nextTitle: Partial<Record<Tool, string>> = { box: tr("next box"), cylinder: tr("next cylinder"), pen: tr("next free-form"), line: tr("next line"), ramp: tr("next ramp"), note: tr("next note") };
     const closedTool = tool === "box" || tool === "cylinder" || tool === "pen";
     const selecting = tool === "select" && selectedNodes.length > 0;
     const bar: ComponentProps<typeof ContextualBar> | null = closedTool
@@ -1009,15 +1011,15 @@ export function App() {
           profile: nextProfileControl,
         }
       : tool === "line"
-        ? { title: "next line", line: { style: nextLine, onChange: (patch) => setNextLine({ ...nextLine, ...patch }) } }
+        ? { title: tr("next line"), line: { style: nextLine, onChange: (patch) => setNextLine({ ...nextLine, ...patch }) } }
         : tool === "ramp"
-          ? { title: "next ramp", ramp: { style: nextRamp, onChange: (patch) => setNextRamp({ ...nextRamp, ...patch }) } }
+          ? { title: tr("next ramp"), ramp: { style: nextRamp, onChange: (patch) => setNextRamp({ ...nextRamp, ...patch }) } }
           : tool === "note"
-            ? { title: "next note", info: "click to pin it on the surface under the cursor, then write it here" }
+            ? { title: tr("next note"), info: tr("click to pin it on the surface under the cursor, then write it here") }
             : selecting
             ? {
                 title: contextLabel ? `${contextLabel} › ${selectionTitle}` : selectionTitle,
-                info: editing && editable ? `editing ${editable.type === "array" ? "items" : "points"} · ${selectionInfo}` : selectionInfo,
+                info: editing && editable ? `${tr(editable.type === "array" ? "editing items" : "editing points")} · ${selectionInfo}` : selectionInfo,
                 library,
                 links: linksOf(single, standingTarget, send),
                 wallAttachment: single?.type === "instance" && !editingEntity ? {
@@ -1196,7 +1198,7 @@ export function App() {
                 onMirror: (axis) => send({ type: "mirror_nodes", ids: selection, axis }),
                 onConvert: convertible.length > 0 ? convert : undefined,
                 editPoints: editable
-                  ? { active: editing === editable.id, onToggle: () => setEditing(editing ? null : editable.id), ...(editable.type === "array" ? { label: "Edit items" } : {}) }
+                  ? { active: editing === editable.id, onToggle: () => setEditing(editing ? null : editable.id), ...(editable.type === "array" ? { label: tr("Edit items") } : {}) }
                   : undefined,
               }
             : null;
@@ -1212,23 +1214,23 @@ export function App() {
     const ids = contextMenu.ids.filter(id => nodes.some(n => n.id === id));
     const targets = nodes.filter(n => ids.includes(n.id));
     const locked = lockedIds(nodes);
-    const reason = !connected ? "Disconnected" : ids.some(id => locked.has(id)) ? "Unlock selection first" : undefined;
+    const reason = !connected ? tr("Disconnected") : ids.some(id => locked.has(id)) ? tr("Unlock selection first") : undefined;
     if (ids.length) {
-      menuActions.push({ label: "Frame", run: () => { const shapes = expandShapes(shapesUnder(nodes, ids)); if (shapes.length) setCameraFrame({ bounds: boundsOf(shapes) }); else setNotice("Nothing to frame: it's empty"); } });
-      if (ids.length === 1 && ids[0] !== isolated) menuActions.push({ label: "Isolate", run: () => isolate(ids[0]) });
-      if (ids.length === 1) menuActions.push({ label: "Rename", disabled: reason, run: () => setRenameRequest({ id: ids[0] }) });
-      menuActions.push({ label: "Duplicate", disabled: reason, run: () => duplicate(ids, { dx: 0, dy: 0, dz: 0 }) });
-      menuActions.push({ label: "Group", disabled: reason, run: () => groupSelection(ids, false) });
-      if (targets.some(isGroup)) menuActions.push({ label: "Ungroup", disabled: reason, run: () => groupSelection(ids, true) });
+      menuActions.push({ label: tr("Frame"), run: () => { const shapes = expandShapes(shapesUnder(nodes, ids)); if (shapes.length) setCameraFrame({ bounds: boundsOf(shapes) }); else setNotice(tr("Nothing to frame: it's empty")); } });
+      if (ids.length === 1 && ids[0] !== isolated) menuActions.push({ label: tr("Isolate"), run: () => isolate(ids[0]) });
+      if (ids.length === 1) menuActions.push({ label: tr("Rename"), disabled: reason, run: () => setRenameRequest({ id: ids[0] }) });
+      menuActions.push({ label: tr("Duplicate"), disabled: reason, run: () => duplicate(ids, { dx: 0, dy: 0, dz: 0 }) });
+      menuActions.push({ label: tr("Group"), disabled: reason, run: () => groupSelection(ids, false) });
+      if (targets.some(isGroup)) menuActions.push({ label: tr("Ungroup"), disabled: reason, run: () => groupSelection(ids, true) });
       const hidden = targets.every(n => n.hidden);
-      menuActions.push({ label: hidden ? "Show" : "Hide", disabled: reason, run: () => send({ type: "update_nodes", changes: ids.map(id => ({ id, hidden: !hidden })) }) });
+      menuActions.push({ label: hidden ? tr("Show") : tr("Hide"), disabled: reason, run: () => send({ type: "update_nodes", changes: ids.map(id => ({ id, hidden: !hidden })) }) });
       const ownLocked = targets.every(n => n.locked);
       const inherited = targets.some(n => locked.has(n.id) && !n.locked);
-      menuActions.push({ label: ownLocked ? "Unlock" : "Lock", disabled: !connected ? "Disconnected" : inherited ? "Locked by an ancestor" : undefined, run: () => send({ type: "update_nodes", changes: ids.map(id => ({ id, locked: !ownLocked })) }) });
-      menuActions.push({ label: "Delete", disabled: reason, run: () => send({ type: "remove_nodes", ids }) });
+      menuActions.push({ label: ownLocked ? tr("Unlock") : tr("Lock"), disabled: !connected ? tr("Disconnected") : inherited ? tr("Locked by an ancestor") : undefined, run: () => send({ type: "update_nodes", changes: ids.map(id => ({ id, locked: !ownLocked })) }) });
+      menuActions.push({ label: tr("Delete"), disabled: reason, run: () => send({ type: "remove_nodes", ids }) });
     }
-    if (isolated) menuActions.push({ label: "Exit isolation", run: () => isolate(null) });
-    if (!menuActions.length) menuActions.push({ label: "No target", disabled: "Right-click an object for actions", run: () => {} });
+    if (isolated) menuActions.push({ label: tr("Exit isolation"), run: () => isolate(null) });
+    if (!menuActions.length) menuActions.push({ label: tr("No target"), disabled: tr("Right-click an object for actions"), run: () => {} });
   }
   return (
     <div className={[libraryOpen && open && library ? "app library-open" : "app", walking ? "walking" : ""].join(" ").trim()}>
@@ -1421,7 +1423,7 @@ export function App() {
           <button
             type="button"
             className="project-bar"
-            title="Projects and scenes"
+            title={tr("Projects and scenes")}
             onClick={() => {
               clearError();
               setPickerOpen(true);
@@ -1437,7 +1439,7 @@ export function App() {
           <button
             type="button"
             className={libraryOpen ? "library-toggle active" : "library-toggle"}
-            title={libraryOpen ? "Close the library" : "The project's library: skills, tags and the design guide"}
+            title={libraryOpen ? tr("Close the library") : tr("The project's library: skills, tags and the design guide")}
             onClick={() => setLibraryOpen(!libraryOpen)}
           >
             <BookOpen size={14} />
@@ -1445,7 +1447,7 @@ export function App() {
           <button
             type="button"
             className={exportStatus?.auto ? "library-toggle active" : "library-toggle"}
-            title={exportStatus?.auto ? "Export: to Unity after every step" : "Export: to Unity, or as a 3D file"}
+            title={exportStatus?.auto ? tr("Export: to Unity after every step") : tr("Export: to Unity, or as a 3D file")}
             onClick={() => {
               clearError();
               setExportOpen(true);
@@ -1453,6 +1455,7 @@ export function App() {
           >
             <Upload size={14} />
           </button>
+          <PluginMenu surface="editor" port={connected ? Number(location.port) || null : null} />
           <AgentChip
             agent={agent}
             here={!!agent && !editingEntity && agent.project === open.project.id && agent.scene === open.scene.id}
@@ -1477,22 +1480,22 @@ export function App() {
         <div className="entity-banner">
           <Package size={14} />
           <span>
-            Editing entity <b>{library ? (entityMeta(library, editingEntity.id)?.name ?? editingEntity.name) : editingEntity.name}</b>
+            {tr("Editing entity")} <b>{library ? (entityMeta(library, editingEntity.id)?.name ?? editingEntity.name) : editingEntity.name}</b>
             {" · "}
             {(() => {
               const u = libraryState.uses.entities[editingEntity.id];
-              return u ? `placed ${u.nodes} time${u.nodes === 1 ? "" : "s"} in ${u.sceneNames.join(", ")}` : "not placed yet";
+              return u ? tr(u.nodes === 1 ? "placed {0} time in {1}" : "placed {0} times in {1}", u.nodes, u.sceneNames.join(", ")) : tr("not placed yet");
             })()}
-            {" · the origin is its pivot; changes reach every instance"}
+            {tr(" · the origin is its pivot; changes reach every instance")}
           </span>
-          <button type="button" title="Back to the scene (Esc with nothing selected)" onClick={() => send({ type: "close_entity" })}>
-            <ArrowLeft size={13} /> Back to {open?.scene.name}
+          <button type="button" title={tr("Back to the scene (Esc with nothing selected)")} onClick={() => send({ type: "close_entity" })}>
+            <ArrowLeft size={13} /> {tr("Back to")} {open?.scene.name}
           </button>
         </div>
       )}
       {placing && library && (
         <div className="placing-banner">
-          Placing <b>{entityMeta(library, placing)?.name ?? placing}</b>: click on a surface in the view
+          {tr("Placing")} <b>{entityMeta(library, placing)?.name ?? placing}</b>{tr(": click on a surface in the view")}
           <button type="button" onClick={() => setPlacing(null)}>
             Esc
           </button>
@@ -1502,7 +1505,7 @@ export function App() {
       <div className="info-label">
         <span className={connected ? "conn" : "conn offline"}>
           <i className="dot" />
-          {connected ? "connected" : "offline"}
+          {connected ? tr("connected") : tr("offline")}
         </span>
         <CursorCoordinates store={cursorStore} />
         <YawReadout store={viewStore} />
@@ -1577,5 +1580,5 @@ const CursorCoordinates = memo(function CursorCoordinates({ store }: { store: Va
 
 const YawReadout = memo(function YawReadout({ store }: { store: ValueStore<{ view: View; camera: CameraState | null }> }) {
   const yaw = useSyncExternalStore(store.subscribe, () => Math.round(store.get().view.yaw));
-  return <span className="coords">yaw {`${yaw}°`.padStart(4)}</span>;
+  return <span className="coords">{tr("yaw")} {`${yaw}°`.padStart(4)}</span>;
 });

@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { Component, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Copy, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { clearErrors, reportError, useErrors, type LoggedError } from "./errors";
@@ -27,11 +28,11 @@ export class ErrorBoundary extends Component<{ scope: "view" | "editor"; childre
       <div className={`crashed ${scope}`}>
         <TriangleAlert size={20} />
         <p>
-          {scope === "view" ? "The 3D view" : "The editor"} stopped on an error: <b>{error.message || error.name}</b>
+          {scope === "view" ? tr("The 3D view") : tr("The editor")} {tr("stopped on an error:")} <b>{error.message || error.name}</b>
         </p>
-        <p className="muted">The scene is safe: it's on the server. The details are in the error panel, top right.</p>
+        <p className="muted">{tr("The scene is safe: it's on the server. The details are in the error panel, top right.")}</p>
         <button type="button" onClick={() => this.setState({ error: null, attempt: attempt + 1 })}>
-          <RotateCcw size={14} /> {scope === "view" ? "Reload the view" : "Try again"}
+          <RotateCcw size={14} /> {scope === "view" ? tr("Reload the view") : tr("Try again")}
         </button>
         {scope === "editor" && <ErrorPanel />}
       </div>
@@ -55,19 +56,19 @@ export function ErrorPanel() {
   const total = errors.reduce((n, e) => n + e.count, 0);
   return (
     <div className={open ? "error-panel open" : "error-panel"}>
-      <button type="button" className="error-panel-toggle" onClick={() => setOpen(!open)} title="Errors in this tab">
+      <button type="button" className="error-panel-toggle" onClick={() => setOpen(!open)} title={tr("Errors in this tab")}>
         <TriangleAlert size={14} />
-        {total} error{total === 1 ? "" : "s"}
+        {tr(total === 1 ? "{0} error" : "{0} errors", total)}
         {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
       </button>
       {open && (
         <>
           <div className="error-panel-actions">
-            <button type="button" onClick={() => void navigator.clipboard?.writeText(errors.map(asText).join("\n\n"))} title="Copy the log">
-              <Copy size={13} /> Copy
+            <button type="button" onClick={() => void navigator.clipboard?.writeText(errors.map(asText).join("\n\n"))} title={tr("Copy the log")}>
+              <Copy size={13} /> {tr("Copy")}
             </button>
-            <button type="button" onClick={clearErrors} title="Clear the log">
-              <X size={13} /> Clear
+            <button type="button" onClick={clearErrors} title={tr("Clear the log")}>
+              <X size={13} /> {tr("Clear")}
             </button>
           </div>
           <ul className="error-panel-list">

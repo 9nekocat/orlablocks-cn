@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, GripVertical, MousePointerClick, Package, PencilRuler, Search } from "lucide-react";
 import { definitionOf } from "../shared/entities";
@@ -85,21 +86,21 @@ function EntitiesList({
 
   return (
     <div className={collapsed ? "entities-panel collapsed" : "entities-panel"} ref={ref} style={style}>
-      <div className="entities-header" {...header} title="Drag to move the Entities panel · double-click to put it back">
+      <div className="entities-header" {...header} title={tr("Drag to move the Entities panel · double-click to put it back")}>
         <GripVertical size={13} className="grip" />
-        <span className="entities-title">Entities</span>
-        <span className="muted">{searching ? `${shown.length} of ${library.entities.length}` : library.entities.length}</span>
-        <button type="button" className="outliner-action" title={collapsed ? "Show the entities" : "Collapse"} onClick={toggle}>
+        <span className="entities-title">{tr("Entities")}</span>
+        <span className="muted">{searching ? tr("{0} of {1}", shown.length, library.entities.length) : library.entities.length}</span>
+        <button type="button" className="outliner-action" title={collapsed ? tr("Show the entities") : tr("Collapse")} onClick={toggle}>
           {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
         </button>
       </div>
       {!collapsed && library.entities.length > 0 && (
-        <label className="entities-search" title="Fuzzy search: a name, #tag or @skill (every word must match)">
+        <label className="entities-search" title={tr("Fuzzy search: a name, #tag or @skill (every word must match)")}>
           <Search size={12} className="icon" />
           <input
             type="search"
             value={query}
-            placeholder="Search: name, #tag, @skill"
+            placeholder={tr("Search: name, #tag, @skill")}
             spellCheck={false}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -114,10 +115,10 @@ function EntitiesList({
         <div className="outliner-rows virtual" ref={virtual.ref} onScroll={virtual.onScroll}>
           {library.entities.length === 0 && (
             <div className="outliner-empty">
-              None yet: select shapes and press <b>Make entity</b> in the inspector.
+              {tr("None yet: select shapes and press")} <b>{tr("Make entity")}</b> {tr("in the inspector.")}
             </div>
           )}
-          {searching && shown.length === 0 && <div className="outliner-empty">No entity matches.</div>}
+          {searching && shown.length === 0 && <div className="outliner-empty">{tr("No entity matches.")}</div>}
           <div className="virtual-rows" style={{ height: virtual.totalHeight }}>
           {virtual.indices.map((index) => {
             const e = shown[index];
@@ -138,7 +139,7 @@ function EntitiesList({
                   tabIndex={0}
                   ref={(row) => { if (row) rowElements.current.set(e.id, row); else rowElements.current.delete(e.id); }}
                   aria-expanded={expanded}
-                  title={`${e.description ? `${e.description}\n\n` : ""}${size} · drag into the view to place one`}
+                  title={`${e.description ? `${e.description}\n\n` : ""}${size} · ${tr("drag into the view to place one")}`}
                   onDragStart={(ev) => {
                     setDragging(e.id);
                     ev.dataTransfer.setData(ENTITY_DRAG, e.id);
@@ -167,13 +168,13 @@ function EntitiesList({
                   <span className="chevron">{expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}</span>
                   <Package size={13} className="icon" />
                   <span className="label">{e.name}</span>
-                  <span className="id" title={u ? `in ${u.sceneNames.join(", ")}` : undefined}>
-                    {u ? `${u.nodes} placed` : "unused"}
+                  <span className="id" title={u ? tr("in {0}", u.sceneNames.join(", ")) : undefined}>
+                    {u ? tr("{0} placed", u.nodes) : tr("unused")}
                   </span>
                   <button
                     type="button"
                     className={editing === e.id ? "outliner-action on" : "outliner-action"}
-                    title={editing === e.id ? "Being edited" : "Edit entity: change its shapes; every instance follows"}
+                    title={editing === e.id ? tr("Being edited") : tr("Edit entity: change its shapes; every instance follows")}
                     onClick={(ev) => {
                       ev.stopPropagation();
                       onEdit(e.id);
@@ -184,7 +185,7 @@ function EntitiesList({
                   <button
                     type="button"
                     className={placing === e.id ? "outliner-action on" : "outliner-action"}
-                    title={placing === e.id ? "Stop placing (Esc)" : "Place one: click on a surface in the view"}
+                    title={placing === e.id ? tr("Stop placing (Esc)") : tr("Place one: click on a surface in the view")}
                     onClick={(ev) => {
                       ev.stopPropagation();
                       onPlace(e.id);

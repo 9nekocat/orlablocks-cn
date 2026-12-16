@@ -4,7 +4,7 @@
  * the key is going instead of keeping a flag, so it can't get out of sync (say, after a blur).
  */
 export const typingInField = (e: Event) =>
-  e.target instanceof HTMLElement && e.target.matches("input, textarea, select, [contenteditable], .modal *, .context-menu, .context-menu *, .snap-control, .snap-control *");
+  e.target instanceof HTMLElement && e.target.matches("input, textarea, select, [contenteditable], .modal *, .context-menu, .context-menu *, .snap-control, .snap-control *, .ob-plugins, .ob-plugins *");
 
 /**
  * Whether the page has text highlighted (in the error panel, say): then Cmd/Ctrl+C / X copy that text, as normal,

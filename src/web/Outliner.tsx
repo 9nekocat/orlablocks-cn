@@ -1,3 +1,4 @@
+import { tr } from "../plugins/runtime";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
 import {
   ChevronDown,
@@ -54,8 +55,8 @@ const iconOf = (node: SceneNode) =>
 /** A row's label: the name, else an instance's entity's name, else a note's label and the start of its text, else the ID. */
 const labelOf = (node: SceneNode, entityNames: Record<string, string>) => {
   if (node.name) return node.name;
-  if (node.type === "instance") return entityNames[node.entity] ?? `missing entity ${node.entity}`;
-  if (node.type === "array") return `array of ${node.entities.map((e) => entityNames[e.entity] ?? e.entity).join(", ")} (${arrayItems(node).length})`;
+  if (node.type === "instance") return entityNames[node.entity] ?? tr("Missing entity {0}", node.entity);
+  if (node.type === "array") return tr("array of {0} ({1})", node.entities.map((e) => entityNames[e.entity] ?? e.entity).join(", "), arrayItems(node).length);
   if (node.type !== "note") return node.id;
   const text = node.text.split("\n")[0].trim();
   const start = text.length > 28 ? `${text.slice(0, 28)}…` : text;
@@ -262,13 +263,13 @@ function OutlinerPanel({
       <div className="outliner-header">
         <button className="outliner-toggle" onClick={() => setOpen(!open)}>
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          Outliner
+          {tr("Outliner")}
           <span className="muted">{nodes.length}</span>
         </button>
         {open && (
           <button
             className="outliner-action"
-            title="Collapse all groups"
+            title={tr("Collapse all groups")}
             onClick={() => setCollapsed(new Set(nodes.filter(isGroup).map((n) => n.id)))}
           >
             <ChevronsDownUp size={14} />
@@ -288,7 +289,7 @@ function OutlinerPanel({
           onDrop={onDrop}
           onMouseLeave={() => onHover(null)}
         >
-          {rows.length === 0 && <div className="outliner-empty">No boxes yet</div>}
+          {rows.length === 0 && <div className="outliner-empty">{tr("No boxes yet")}</div>}
           <div className="virtual-rows" style={{ height: virtual.totalHeight }}>
           {virtual.indices.map((index) => {
             const row = rows[index];
@@ -376,7 +377,7 @@ function OutlinerPanel({
                 </span>
                 <span
                   className="icon-target"
-                  title="Double-click to frame it"
+                  title={tr("Double-click to frame it")}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
                     onFrame(node.id);
@@ -402,7 +403,7 @@ function OutlinerPanel({
                       {labelOf(node, entityNames)}
                     </span>
                     {isHole(node) && !node.cutTags?.length && !terrainInputs.has(node.id) && (
-                      <span className="warn" title="No cut tags: this hole cuts nothing">
+                      <span className="warn" title={tr("No cut tags: this hole cuts nothing")}>
                         <TriangleAlert size={12} />
                       </span>
                     )}
@@ -411,7 +412,7 @@ function OutlinerPanel({
                         type="button"
                         className={node.hidden ? "row-action on" : hidden.has(node.id) ? "row-action inherited" : "row-action"}
                         title={
-                          node.hidden ? "Show: draw it again" : hidden.has(node.id) ? "Hidden by a group it's in" : "Hide: don't draw it (a hidden hole cuts nothing)"
+                          node.hidden ? tr("Show: draw it again") : hidden.has(node.id) ? tr("Hidden by a group it's in") : tr("Hide: don't draw it (a hidden hole cuts nothing)")
                         }
                         onClick={(e) => {
                           e.stopPropagation();
@@ -426,10 +427,10 @@ function OutlinerPanel({
                         className={node.locked ? "row-action on" : locked.has(node.id) ? "row-action inherited" : "row-action"}
                         title={
                           node.locked
-                            ? "Unlock: pick it in the view again"
+                            ? tr("Unlock: pick it in the view again")
                             : locked.has(node.id)
-                              ? "Locked by a group it's in"
-                              : "Lock: it can't be picked in the view (the outliner still selects it)"
+                              ? tr("Locked by a group it's in")
+                              : tr("Lock: it can't be picked in the view (the outliner still selects it)")
                         }
                         onClick={(e) => {
                           e.stopPropagation();
@@ -442,7 +443,7 @@ function OutlinerPanel({
                       <button
                         type="button"
                         className={isolated === node.id ? "row-action on" : "row-action"}
-                        title={isolated === node.id ? "End isolation: show everything (I)" : "Isolate: show only this and what's in it (I)"}
+                        title={isolated === node.id ? tr("End isolation: show everything (I)") : tr("Isolate: show only this and what's in it (I)")}
                         onClick={(e) => {
                           e.stopPropagation();
                           onIsolate(isolated === node.id ? null : node.id);
